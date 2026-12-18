@@ -238,7 +238,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--text-sm);line-he
 
 </style></head>
 <body><a class="skip" href="#main">본문으로 건너뛰기</a>
-<header><div class="head"><div class="brand">이직 진단<span translate="no">IBM HR Analytics</span></div><nav aria-label="화면"><button type="button" class="active" id="showDash" aria-pressed="true" onclick="go(0)">대시보드</button><button type="button" id="showNotes" aria-pressed="false" onclick="go(1)">발표 노트</button></nav></div></header>
+<header><div class="head"><div class="brand">이직 진단<span translate="no">IBM HR Analytics</span></div><nav aria-label="화면"><button type="button" class="active" id="showDash" aria-pressed="true" onclick="go(0)">대시보드</button><button type="button" id="showNotes" aria-pressed="false" onclick="go(1)">근거와 방법</button></nav></div></header>
 <main id="main" tabindex="-1">
 <section id="dashboard">
 <div class="hero"><div><h1>어느 직무부터 면담할까?</h1><p>다음 달 심층 면담은 한 직무만 가능합니다. 질문을 바꿔 1순위가 어떻게 달라지는지 보세요.</p>
@@ -263,7 +263,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--text-sm);line-he
 </section>
 
 <section id="notes" hidden>
-<div class="hero"><div><h1>발표 노트</h1><p>구성 의도, 데이터 연결, 창의적 구현, 예상 질문을 순서대로 담았습니다. 숫자는 모두 방금 불러온 시트에서 계산합니다.</p></div><button type="button" class="btn" onclick="go(0)">대시보드로 돌아가기</button></div>
+<div class="hero"><div><h1>근거와 방법</h1><p>숫자를 어디서 가져와 어떻게 계산했는지, 다른 기준으로 다시 계산해도 결론이 유지되는지 정리했습니다. 표의 숫자는 모두 방금 불러온 시트에서 계산합니다.</p></div><button type="button" class="btn" onclick="go(0)">대시보드로 돌아가기</button></div>
 <div id="notesBody"></div>
 </section>
 
@@ -488,7 +488,7 @@ function detail(){
  ids('action').innerHTML=actionText(v,s,gl)+' <span class="muted">야근과 이직의 연관성만으로 원인을 단정할 수 없습니다.</span>';
 }
 
-/* ---------- 발표 노트: 이것도 전부 불러온 데이터로 계산 ---------- */
+/* ---------- 근거와 방법: 이것도 전부 불러온 데이터로 계산 ---------- */
 function renderNotes(){
  const r=[0,1,2].map(m=>ranking(m)[0]),top=r[2],all=stats(rows);
  const next=['초기 정착 과정과 목표 부여 방식','결원 규모, 충원 소요 기간과 대체 가능성','차이가 큰 직급의 업무 배분과 야근 경위'];
@@ -507,11 +507,11 @@ function renderNotes(){
  const checks=[adj('직급',x=>x.grade),adj('직급 + 야근',x=>x.grade+'|'+x.ot),adj('직급 + 야근 + 근속',x=>x.grade+'|'+x.ot+'|'+x.stage)];
  const share=v=>v.filter(x=>x.ot==='Yes').length/v.length;
  ids('notesBody').innerHTML=
- '<article class="paper"><h2>구성 의도: 누가, 무엇을 결정하는가</h2>'+
- '<p><b>보는 사람</b>은 인사팀장과 HRBP입니다. <b>결정할 일</b>은 하나입니다. “다음 달 한 직무만 심층 면담할 수 있다면 어디부터 시작할까?” 같은 데이터를 세 기준으로 정렬하면 1순위가 모두 달라집니다. 이 대시보드의 메시지는 <b>“무엇을 묻느냐에 따라 답이 달라지고, 면담 우선순위는 직급 구성을 감안해서 정해야 한다”</b>입니다.</p>'+
+ '<article class="paper"><h2>세 질문, 세 개의 1위</h2>'+
+ '<p>같은 데이터도 무엇을 묻느냐에 따라 1순위가 달라집니다. 면담 순서는 직급 구성을 감안한 세 번째 질문을 기준으로 정합니다.</p>'+
  '<div class="wide"><table><thead><tr><th>회의에서 묻는 질문</th><th>1순위 직무</th><th>근거</th><th>면담에서 확인할 것</th></tr></thead><tbody>'+
  r.map((s,i)=>'<tr'+(i===2?' class="hl"':'')+'><td>'+q[i]+'</td><td>'+esc(s.job)+'</td><td>'+why[i](s)+'</td><td>'+next[i]+'</td></tr>').join('')+'</tbody></table></div>'+
- '<p class="aside"><b>발표 첫 문장</b>　“한 직무만 면담할 수 있다면 어디를 고르시겠습니까? 이직 비율 1위는 '+esc(r[0].job)+', 이직자 수 1위는 '+esc(r[1].job)+'입니다. 그런데 직급 구성을 감안하면 '+esc(r[2].job)+' 직무가 먼저 눈에 들어옵니다.”</p></article>'+
+ '</article>'+
 
  '<article class="paper"><h2>데이터 연결 방식: 하드코딩 없이 매번 시트에서</h2>'+
  '<div class="flow"><div><b>① Google Sheets</b>교수자가 공유한 수업용 시트(링크 열람 가능)</div><div><b>② gviz CSV 엔드포인트</b>브라우저가 <code>fetch()</code>로 직접 요청합니다. 응답에 CORS 허용 헤더가 있어 서버가 필요 없습니다.</div><div><b>③ 파싱·검증</b>열 이름으로 필요한 6개 열을 찾고, 직원ID 중복과 값 형식을 검사합니다.</div><div><b>④ 브라우저에서 집계</b>KPI, 순위, 막대 길이, 회의 안건 문구, 이 노트의 표까지 모두 계산합니다.</div></div>'+
@@ -530,13 +530,7 @@ function renderNotes(){
  '<tr class="hl"><td>합계</td><td class="num">'+top.n+'명</td><td class="num">직급 구성 반영 '+pct(top.b/top.n)+'</td><td class="num">'+top.b.toFixed(2)+'명</td><td class="num">'+top.k+'명</td><td class="num"><b>'+fmt(top.gap,2)+'명</b></td></tr></tbody></table></div>'+
  '<p class="aside"><b>해석 범위</b>　차이 '+fmt(top.gap)+'명은 직급별 전사 비율을 적용한 비교값과의 차이입니다. 막을 수 있었던 이직자 수나 비용으로 환산할 근거는 없습니다.</p></article>'+
 
- '<article class="paper"><h2>창의적으로 구현한 부분</h2><ol>'+
- '<li><b>기준을 바꾸면 순위가 “움직이는” 막대</b>　상단 카드를 누르면 막대가 새 순위로 미끄러지며 이동합니다. “같은 데이터인데 1위가 바뀐다”는 메시지를 말 대신 움직임으로 보여줍니다.</li>'+
- '<li><b>사람으로 보는 점 차트</b>　점 하나가 직원 한 명입니다. 직급 기준만큼의 이직은 회색, 기준을 넘은 이직은 청록색으로 채워 “'+fmt(top.gap)+'명”을 사람 수로 체감하게 합니다.</li>'+
- '<li><b>직급 연결 하이라이트</b>　직급 표에 마우스를 올리면 야근 비교 표의 같은 직급이 함께 강조됩니다. 키보드 포커스로도 동작합니다.</li>'+
- '<li><b>데이터가 쓰는 회의 안건</b>　선택한 직무에서 차이가 가장 큰 직급, 야근 집단 비교, 두드러진 근속 구간을 찾아 안건 문장을 자동으로 만듭니다. 20명 미만 집단은 †로 경고합니다.</li></ol></article>'+
-
- '<article class="paper"><h2>예상 질문과 답</h2>'+
+ '<article class="paper"><h2>자주 나올 질문</h2>'+
  '<div class="qa"><h3>Q. 인원 차이는 인원이 많은 직무가 유리한 지표 아닌가요?</h3><p>맞습니다. 그래서 규모와 무관한 <b>실제/기준 비율</b>도 함께 봅니다. 이 비율로 보면 1위는 '+esc(byOE[0].job)+'('+byOE[0].oe.toFixed(2)+'배)'+(byOE[0].job===top.job?'로, 결론이 유지됩니다.':'입니다. 인원 차이 1위와 다르므로 두 값을 함께 제시합니다.')+'</p>'+
  '<div class="wide"><table><thead><tr><th>직무</th><th class="num">실제</th><th class="num">직급 기준</th><th class="num">차이</th><th class="num">실제/기준</th></tr></thead><tbody>'+byOE.map(s=>'<tr'+(s.job===top.job?' class="hl"':'')+'><td>'+esc(s.job)+'</td><td class="num">'+s.k+'명</td><td class="num">'+s.b.toFixed(1)+'명</td><td class="num">'+fmt(s.gap)+'명</td><td class="num">'+s.oe.toFixed(2)+'배</td></tr>').join('')+'</tbody></table></div></div>'+
  '<div class="qa"><h3>Q. 근속연수까지 보정해도 같은 결론인가요?</h3><p>직급과 근속 구간(0~1, 2~4, 5~9, 10년 이상)을 함께 맞춘 기준으로 다시 계산하면 1위는 '+esc(by2[0].job)+'('+fmt(by2[0].gap2)+'명)입니다. '+esc(top.job)+'의 기준은 '+top.b2.toFixed(2)+'명, 차이는 '+fmt(top.gap2,2)+'명입니다. 세부 구간 인원이 적어질 수 있어 보조 검산으로만 씁니다.</p></div>'+
@@ -546,18 +540,7 @@ function renderNotes(){
  '</tbody></table></div><p class="aside"><b>읽는 법</b>　칸을 잘게 나눌수록 20명 미만 칸이 늘어 비율이 흔들립니다. 그래서 대시보드는 직급 기준을 쓰고, 표의 아래쪽 두 줄은 보조 검산으로만 봅니다.</p></div>'+
  '<div class="qa"><h3>Q. 야근이 이직의 원인인가요?</h3><p>단정할 수 없습니다. 전사적으로 야근 집단 이직 비율은 '+pct(ot[0].rate)+', 비야근 집단은 '+pct(ot[1].rate)+'로 차이가 크지만, 업무량·직무 특성 같은 다른 요인이 함께 움직였을 수 있습니다. 그래서 대시보드는 결론이 아니라 <b>면담에서 확인할 가설</b>을 제시합니다.</p></div>'+
  '<div class="qa"><h3>Q. 이직 비율을 연간 이직률로 봐도 되나요?</h3><p>아닙니다. 이 데이터는 관측 기간이 없고 자발·비자발 구분도 없습니다. 개인별 이직 가능성을 예측하는 용도로도 쓰지 않습니다.</p></div>'+
- '<div class="qa"><h3>Q. 왜 Tableau가 아니라 웹으로 만들었나요?</h3><p>결정 과정 자체를 화면으로 보여주고 싶었습니다. 기준 전환과 순위 이동, 사람 단위 점 차트, 데이터로 생성되는 안건 문구를 하나의 흐름으로 묶기 위해 직접 구현했습니다.</p></div></article>'+
-
- '<article class="paper"><h2>5분 시연 순서</h2><ol>'+
- '<li><b>0:00 질문 던지기</b>　“한 직무만 면담한다면?” 청중에게 먼저 골라 보게 합니다.</li>'+
- '<li><b>0:40 데이터 연결</b>　상단의 연결 표시와 ‘새로고침’을 보여주고, 이 노트의 02를 짧게 설명합니다.</li>'+
- '<li><b>1:30 세 기준 전환</b>　이직 비율 1위 '+esc(r[0].job)+' → 이직자 수 1위 '+esc(r[1].job)+' → 직급 기준 대비 1위 '+esc(r[2].job)+'. 막대가 움직이는 장면을 보여줍니다.</li>'+
- '<li><b>2:30 사람 점 차트와 직급</b>　'+esc(top.job)+'의 청록색 점 '+Math.max(0,top.k-Math.round(top.b))+'개를 가리키고, 차이가 큰 직급에 마우스를 올려 야근 비교로 넘어갑니다.</li>'+
- '<li><b>3:30 회의 안건</b>　하단 안건 문장을 읽고 “원인 단정이 아니라 면담 가설”임을 강조합니다.</li>'+
- '<li><b>4:15 마무리</b>　창의적 구현 4가지를 한 문장씩 요약하고 Q&amp;A로 넘어갑니다.</li></ol>'+
- '<h3 style="margin:18px 0 10px">제출 직전 체크리스트</h3><div class="check">'+
- ['배포 URL을 시크릿 창에서 열어 시트가 불러와지는지 확인했다.','상단에 '+num(all.n)+'명, '+num(all.k)+'명, '+pct(all.rate)+'가 보인다.','세 기준 카드에서 1위가 각각 다르고 단위가 바뀐다.','직무 선택 해제 후 전체 직무의 인원 차이가 0명이다.','직급 하이라이트와 새로고침이 정상 작동한다.','발표 PC에서 막대 이동이 보인다. 안 보이면 주소 끝에 ?motion 을 붙인다.','휴대폰 폭에서도 표와 점 차트가 넘치지 않는다.','발표 노트의 숫자가 대시보드와 같다.','eCampus에 배포 URL을 제출했다.'].map(t=>'<label><input type="checkbox">'+t+'</label>').join('')+
- '</div></article>';
+ '</article>';
 }
 
 load();
