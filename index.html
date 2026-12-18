@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이직 진단: 어느 직무부터 면담할까?</title>
+<meta name="description" content="IBM HR Analytics 수업용 시트를 불러와, 직급 구성을 감안했을 때 이직자가 많은 직무부터 면담 순서를 정하는 대시보드입니다.">
+<meta name="theme-color" content="#f6f4ef">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&family=Noto+Sans+KR:wght@500;800&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: editorial · theme: Editorial (deal 1/3, seed leads-choose-which-job-3e55·408027cd·2026-12-18·r0) · redesign: full
+ * nav: top bar, wordmark and two text tabs · signature: the ranking ledger that re-sorts when the question changes · states: loading, error, full
+ * axes: light/display-condensed/chromatic-green · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, a ledger plus detail panel is the expected dashboard split; kept it because the re-sort is the argument, and moved the meeting agenda onto the one ink band so the screen ends on a decision */
+/* motion note: the ledger re-sort runs --dur-sort (480ms), longer than --dur-short, because the moving rows are the signature and carry the claim that the answer changes with the question; every other motion is micro or short */
+/* Hallmark · answered: data marks are ink, context marks muted; green is kept to selection, focus and link hover so “more attrition than expected” never reads as good news */
+@import url("./tokens.css");
+@import url("./base.css");
+
+:root{--dur-press:140ms;--dur-sort:480ms;--ease-hover:ease;
+ --font-display:"Bricolage Grotesque","Noto Sans KR",ui-sans-serif,sans-serif;
+ --font-body:"Source Serif 4","Noto Serif KR",ui-serif,Georgia,serif;
+ --color-mark:var(--color-ink);
+ --color-mark-2:var(--color-rule-2);
+ --color-mark-3:var(--color-paper-3);
+ --heat-0:var(--color-paper-2);
+ --heat-1:color-mix(in oklab,var(--color-ink) 12%,var(--color-paper));
+ --heat-2:color-mix(in oklab,var(--color-ink) 30%,var(--color-paper));
+ --heat-3:color-mix(in oklab,var(--color-ink) 62%,var(--color-paper));
+ --heat-4:var(--color-ink);
+ --row:44px;
+ --text-figure:2rem;
+}
+
+body{color:var(--color-ink-2);font-optical-sizing:auto;word-break:keep-all}
+h1,h2,h3{font-variation-settings:"wdth" 75,"opsz" 96;color:var(--color-ink);font-variant-numeric:lining-nums tabular-nums}
+h1{max-width:none}
+small,th,nav,label,.label,.btn,.r,.rankHead,.ghead,.hhead,.grow,.hrow,.info,.ulegend,.legend,.conn,footer,.cards small,.note{font-family:var(--font-display);font-weight:500;font-variation-settings:"opsz" 12;font-variant-numeric:lining-nums tabular-nums}
+button{cursor:pointer;border:0;background:none;color:inherit;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+a{text-decoration-color:var(--color-rule-2);transition:text-decoration-color var(--dur-micro) var(--ease-hover)}
+.skip{position:absolute;left:var(--space-sm);top:-80px;z-index:var(--z-tooltip);background:var(--color-ink);color:var(--color-paper);padding:var(--space-xs) var(--space-md);font-family:var(--font-display);text-decoration:none}
+.skip:focus-visible{top:var(--space-sm)}
+main:focus{outline:none}
+
+/* shell */
+header{border-bottom:var(--rule-hair) solid var(--color-rule)}
+main,.head{width:min(1280px,100% - 2 * var(--space-lg));margin-inline:auto}
+.head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);min-height:60px}
+.brand{display:flex;align-items:baseline;gap:var(--space-xs);font:800 var(--text-lg)/1 var(--font-display);font-variation-settings:"wdth" 75,"opsz" 48;color:var(--color-ink)}
+.brand span{font-weight:500;font-size:var(--text-sm);font-variation-settings:"opsz" 12;color:var(--color-muted)}
+nav{display:flex;gap:var(--space-lg)}
+nav button{min-height:var(--row);font-size:var(--text-sm);color:var(--color-muted);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:.4em;text-decoration-thickness:2px;transition:color var(--dur-micro) var(--ease-hover),text-decoration-color var(--dur-micro) var(--ease-hover),transform var(--dur-press) var(--ease-out)}
+nav button.active{color:var(--color-ink);text-decoration-color:var(--color-accent)}
+.flex,.top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-sm)}
+
+/* title row */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-xl);align-items:end;padding:var(--space-xl) 0 var(--space-lg)}
+.hero h1{font-size:clamp(2.2rem,4.2vw,3.6rem);line-height:.98}
+.hero p{margin-top:var(--space-sm);font-size:var(--text-lg);line-height:1.45;max-width:46ch;color:var(--color-ink-2)}
+.conn{margin-top:var(--space-md);font-size:var(--text-sm);color:var(--color-muted);display:flex;flex-wrap:wrap;gap:var(--space-2xs) var(--space-xs);align-items:baseline}
+.conn b{color:var(--color-ink);font-weight:500}
+.conn.loading b{color:var(--color-muted)}
+.conn.error b{color:var(--color-error)}
+.conn button{min-height:var(--row);margin-block:calc((var(--row) - 1.5em) / -2);color:var(--color-ink);text-decoration:underline;text-decoration-color:var(--color-rule-2);text-underline-offset:.2em;transition:text-decoration-color var(--dur-micro) var(--ease-hover),transform var(--dur-press) var(--ease-out)}
+.stats{display:grid;grid-template-columns:repeat(3,auto);border-top:var(--rule-heavy) solid var(--color-ink)}
+.stats div{display:grid;gap:var(--space-2xs);padding:var(--space-sm) var(--space-lg) 0;min-width:112px}
+.stats div:first-child{padding-left:0}
+.stats div+div{border-left:var(--rule-hair) solid var(--color-rule)}
+.stats small{font-size:var(--text-xs);color:var(--color-muted)}
+.stats b{font:800 var(--text-figure)/1 var(--font-display);font-variation-settings:"wdth" 75,"opsz" 96;color:var(--color-ink);font-variant-numeric:lining-nums tabular-nums}
+.stats em{font:500 var(--text-sm) var(--font-display);font-style:normal;color:var(--color-muted);margin-left:var(--space-3xs)}
+
+/* states */
+.state{border-top:var(--rule-heavy) solid var(--color-ink);padding:var(--space-2xl) 0;display:grid;gap:var(--space-xs);justify-items:start}
+.state h2{font-size:var(--text-2xl);font-variant-numeric:lining-nums tabular-nums}
+button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
+.state p{color:var(--color-ink-2);max-width:56ch}
+.state .btn{margin-top:var(--space-sm)}
+.bar-wait{width:min(320px,100%);height:var(--space-2xs);background:var(--color-rule);overflow:hidden;position:relative}
+.bar-wait::after{content:"";position:absolute;inset:0;width:40%;background:var(--color-ink);animation:wait 900ms linear infinite}
+@keyframes wait{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+
+/* the three questions */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:var(--rule-heavy) solid var(--color-ink);border-bottom:var(--rule-hair) solid var(--color-rule);margin-bottom:var(--space-xl)}
+.card{display:grid;gap:var(--space-2xs);align-content:start;text-align:left;padding:var(--space-md) var(--space-lg) var(--space-md);min-height:var(--row);transition:background-color var(--dur-micro) var(--ease-hover),color var(--dur-micro) var(--ease-hover),transform var(--dur-press) var(--ease-out)}
+.card+.card{border-left:var(--rule-hair) solid var(--color-rule)}
+.card small{font-size:var(--text-sm);color:var(--color-muted)}
+.card .flex{flex-wrap:wrap;gap:var(--space-2xs) var(--space-sm);align-items:baseline}
+.card b{font:800 var(--text-2xl)/1.05 var(--font-display);font-variation-settings:"wdth" 75,"opsz" 72;color:var(--color-ink)}
+.card em{font:800 var(--text-2xl)/1.05 var(--font-display);font-variation-settings:"wdth" 75,"opsz" 72;font-style:normal;color:var(--color-ink);margin-left:auto}
+.card .note{font-size:var(--text-sm);color:var(--color-muted)}
+.card.active{background:var(--color-ink);color:var(--color-paper)}
+.card.active small,.card.active .note{color:var(--color-rule)}
+.card.active b,.card.active em{color:var(--color-paper)}
+
+/* panels */
+.grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:var(--gap-columns);align-items:start}
+.box{border-top:var(--rule-heavy) solid var(--color-ink);padding-top:var(--space-md);min-width:0}
+.top{align-items:flex-start;margin-bottom:var(--space-md)}
+.box h2{font-size:var(--text-2xl);max-width:none}
+.note{font-size:var(--text-sm);color:var(--color-muted);margin-top:var(--space-2xs)}
+.btn{min-height:36px;padding:0 var(--space-md);border:var(--rule-hair) solid var(--color-ink);color:var(--color-ink);font-size:var(--text-sm);white-space:nowrap;position:relative;transition:background-color var(--dur-micro) var(--ease-hover),color var(--dur-micro) var(--ease-hover),transform var(--dur-press) var(--ease-out)}
+.btn::after{content:"";position:absolute;inset:-4px}
+.btn:active{background:var(--color-paper-3)}
+
+/* ledger */
+.rankHead,.r{display:grid;grid-template-columns:24px minmax(150px,1.1fr) minmax(0,1fr) 76px;align-items:center;gap:var(--space-xs);width:100%;text-align:left;padding:0 var(--space-xs)}
+.rankHead{font-size:var(--text-xs);color:var(--color-muted);padding-block:var(--space-xs);border-bottom:var(--rule-hair) solid var(--color-rule-2)}
+.rankHead span:nth-child(3){text-align:center;white-space:nowrap}
+.rankHead span:last-child,.r b{text-align:right}
+.r{position:relative;background:var(--color-paper);min-height:var(--row);border-bottom:var(--rule-hair) solid var(--color-rule);font-size:var(--text-sm);color:var(--color-ink);transition:background-color var(--dur-micro) var(--ease-hover)}
+.r:active{background:var(--color-paper-3)}
+.r .ord{font-size:var(--text-xs);color:var(--color-muted)}
+.r .name{font-family:var(--font-display);overflow-wrap:anywhere}
+.r b{font:800 var(--text-lg)/1 var(--font-display);font-variation-settings:"wdth" 75,"opsz" 48}
+.r.sel{background:var(--color-paper-2);box-shadow:inset 3px 0 0 var(--color-accent)}
+.r.sel .name{font-weight:800}
+.track{display:block;position:relative;height:12px}
+.track i{position:absolute;left:0;width:100%;height:100%;background:var(--color-mark);transform-origin:left center;transition:transform var(--dur-sort) var(--ease-in-out)}
+.track .neg{background:var(--color-mark-2)}
+.track .axis{display:block;width:var(--rule-hair);position:absolute;left:50%;height:22px;top:-5px;background:var(--color-ink);z-index:var(--z-base)}
+.rankinfo{padding-top:var(--space-md);font-size:var(--text-sm);line-height:1.6;color:var(--color-ink-2);max-width:60ch}
+.legend{display:flex;flex-wrap:wrap;gap:var(--space-2xs) var(--space-md);font-size:var(--text-xs);color:var(--color-muted);margin-bottom:var(--space-xs)}
+.key{display:inline-block;width:12px;height:8px;background:var(--color-mark);margin-right:var(--space-2xs)}.key.grey{background:var(--color-mark-2)}
+
+/* detail */
+.detailTitle{font-size:var(--text-3xl);max-width:none}
+.info{display:flex;flex-wrap:wrap;gap:var(--space-2xs) var(--space-md);margin:var(--space-sm) 0 var(--space-md);font-size:var(--text-sm);color:var(--color-muted)}
+.info b{font-weight:800;color:var(--color-ink);margin-left:var(--space-2xs)}
+.section{border-top:var(--rule-hair) solid var(--color-rule);padding:var(--space-md) 0}
+.section .flex{flex-wrap:wrap}
+.section h3{font-size:var(--text-lg)}
+.units{display:flex;flex-wrap:wrap;gap:var(--space-2xs);margin:var(--space-sm) 0}
+.units i{width:8px;height:8px;border-radius:50%;background:var(--color-mark-3)}
+.units.xs{gap:var(--space-3xs)}.units.xs i{width:5px;height:5px}
+.units .in{background:var(--color-mark-2)}
+.units .over{background:var(--color-mark);border-radius:0}
+.units .miss{background:transparent;box-shadow:inset 0 0 0 1.5px var(--color-mark-2)}
+.ulegend{display:flex;flex-wrap:wrap;gap:var(--space-2xs) var(--space-md);font-size:var(--text-xs);color:var(--color-muted)}
+.ulegend b{color:var(--color-ink);font-weight:800}
+.ulegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:var(--space-2xs)}
+.ulegend .in{background:var(--color-mark-2)}.ulegend .over{background:var(--color-mark);border-radius:0}.ulegend .miss{box-shadow:inset 0 0 0 1.5px var(--color-mark-2)}.ulegend .rest{background:var(--color-mark-3)}
+.ghead,.grow{display:grid;grid-template-columns:40px minmax(64px,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(72px,1fr);align-items:center;text-align:right;gap:var(--space-2xs);padding:0 var(--space-xs)}
+.hhead,.hrow{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);align-items:center;text-align:center;gap:var(--space-2xs);padding:0 var(--space-xs)}
+.ghead,.hhead{font-size:var(--text-xs);color:var(--color-muted);padding-block:var(--space-xs);border-bottom:var(--rule-hair) solid var(--color-rule-2);margin-top:var(--space-xs)}
+.ghead span:first-child,.grow b:first-child,.hhead span:first-child,.hrow b:first-child{text-align:left}
+.grow,.hrow{min-height:40px;font-size:var(--text-sm);color:var(--color-ink);border-bottom:var(--rule-hair) solid var(--color-rule);transition:background-color var(--dur-micro) var(--ease-hover),opacity var(--dur-micro) var(--ease-hover)}
+.grow.lit,.hrow.lit{background:var(--color-paper-2)}
+.dim{opacity:.45}
+.grow .diff{font-weight:800}
+.grow .rate{position:relative;isolation:isolate}
+.rate i{position:absolute;z-index:-1;right:0;top:6px;bottom:6px;background:var(--heat-1)}
+.cell{display:flex;justify-content:center;align-items:baseline;gap:var(--space-2xs);font-weight:800;padding:var(--space-xs) var(--space-2xs);color:var(--color-ink)}
+.cell small{font-weight:500;font-size:var(--text-xs)}
+.cell.h0{background:var(--heat-0)}.cell.h1{background:var(--heat-1)}.cell.h2{background:var(--heat-2)}
+.cell.h3{background:var(--heat-3);color:var(--color-paper)}.cell.h4{background:var(--heat-4);color:var(--color-paper)}
+.cell.tiny{background:var(--color-paper);box-shadow:inset 0 0 0 1px var(--color-rule);color:var(--color-ink-2);font-weight:500}
+.none{color:var(--color-muted);font-size:var(--text-xs)}
+.hrow .delta{font-weight:800;white-space:nowrap}
+.hint{font-size:var(--text-xs);color:var(--color-muted);margin-top:var(--space-xs);line-height:1.6;font-family:var(--font-display)}
+
+/* the decision: the one ink band */
+.decision{margin-top:var(--space-2xl);background:var(--color-ink);color:var(--color-paper);display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:var(--space-md) var(--gap-columns);padding:var(--space-xl) var(--space-lg)}
+.decision h2{color:var(--color-paper);font-size:var(--text-2xl)}
+.decision p{font-size:var(--text-lg);line-height:1.6;color:var(--color-paper);max-width:62ch}
+.decision b{font-weight:700}
+.decision .muted{display:block;margin-top:var(--space-xs);font-size:var(--text-sm);color:var(--color-rule)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-xs) var(--space-lg);margin:var(--space-xl) 0;padding-top:var(--space-md);border-top:var(--rule-hair) solid var(--color-rule);font-size:var(--text-xs);color:var(--color-muted);line-height:1.7}
+footer a{color:var(--color-ink)}
+
+/* notes tab */
+#notes .hero{grid-template-columns:minmax(0,1fr) auto}
+.paper{border-top:var(--rule-heavy) solid var(--color-ink);padding:var(--space-md) 0 var(--space-xl)}
+.paper>h2{font-size:var(--text-2xl);margin-bottom:var(--space-md);max-width:none}
+.paper p,.paper li{line-height:1.7;max-width:72ch}
+.paper ol,.paper ul{margin:var(--space-xs) 0 0;padding-left:var(--space-lg)}.paper li+li{margin-top:var(--space-2xs)}
+.paper p+p{margin-top:var(--space-xs)}.paper table{margin:var(--space-sm) 0}
+table{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+td,th{padding:var(--space-xs) var(--space-sm);text-align:left;vertical-align:top;border-bottom:var(--rule-hair) solid var(--color-rule)}
+th{font-size:var(--text-xs);color:var(--color-muted);font-weight:500;border-bottom-color:var(--color-rule-2);white-space:nowrap}
+td:first-child{font-family:var(--font-display);font-weight:500;color:var(--color-ink);white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:lining-nums tabular-nums}
+tr.hl td{background:var(--color-paper-2)}
+code,pre{font-family:var(--font-display)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--text-sm);line-height:1.6;padding:var(--space-sm);background:var(--color-paper-2);border-top:var(--rule-hair) solid var(--color-rule-2);margin:var(--space-xs) 0}
+.aside{padding:var(--space-sm) var(--space-md);background:var(--color-paper-2);border-top:var(--rule-hair) solid var(--color-rule-2);margin-top:var(--space-sm)}
+.wide{overflow-x:auto}.wide table{min-width:620px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-md);margin:var(--space-sm) 0 var(--space-2xs)}
+.flow div{border-top:var(--rule-hair) solid var(--color-rule-2);padding-top:var(--space-xs);font-size:var(--text-sm);line-height:1.6}
+.flow div b{display:block;color:var(--color-ink);font-family:var(--font-display)}
+.qa{border-top:var(--rule-hair) solid var(--color-rule);padding:var(--space-sm) 0 var(--space-2xs)}.qa:first-of-type{border-top:0;padding-top:0}
+.qa h3{margin-bottom:var(--space-2xs);font-size:var(--text-lg);max-width:none}
+.check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-xs) var(--space-md)}
+.check label{display:flex;align-items:baseline;gap:var(--space-xs);min-height:var(--row);font-weight:400}
+.check input{accent-color:var(--color-accent);margin:0;width:18px;height:18px}
+
+@media (max-width:60rem){
+ .hero{grid-template-columns:minmax(0,1fr);gap:var(--space-lg)}
+ .grid{grid-template-columns:minmax(0,1fr)}
+ .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .decision{grid-template-columns:minmax(0,1fr);padding:var(--space-lg) var(--space-md)}
+ .r,.rankHead{grid-template-columns:24px minmax(0,1fr) minmax(0,1.1fr) 68px}
+}
+@media (max-width:40rem){
+ main,.head{width:calc(100% - 2 * var(--space-md))}
+ .head{flex-wrap:wrap;gap:0 var(--space-md)}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.stats div{padding-left:var(--space-sm);min-width:0}
+ .stats b{font-size:var(--text-2xl)}
+ .cards{grid-template-columns:minmax(0,1fr)}.card+.card{border-left:0;border-top:var(--rule-hair) solid var(--color-rule)}
+ .card{padding:var(--space-sm) 0}.card.active{padding-inline:var(--space-sm)}
+ .r,.rankHead{grid-template-columns:16px minmax(0,1.7fr) minmax(0,1fr) 56px;gap:var(--space-2xs);padding-inline:var(--space-2xs)}
+ .rankHead span:nth-child(3){display:none}.rankHead span:last-child{grid-column:4}
+ .ghead,.grow{grid-template-columns:28px minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.1fr);padding:0 var(--space-3xs)}
+ .hhead,.hrow{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(0,.85fr);padding:0 var(--space-3xs)}
+ .cell{display:grid;gap:0;padding:var(--space-2xs)}
+ .check,.flow{grid-template-columns:minmax(0,1fr)}
+ .detailTitle{font-size:var(--text-2xl)}
+}
+@media (pointer:coarse){.btn{min-height:var(--row)}}
+@media print{header,.btn,.conn button{display:none}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.section,.decision,tr,.qa{break-inside:avoid}.wide{overflow:visible}}
+/* press feedback: transform only, so it never fights the ledger re-sort */
+.btn:active,nav button:active,.conn button:active{transform:scale(.97)}
+.card:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){
+ a:hover{text-decoration-color:var(--color-accent)}
+ nav button:hover{color:var(--color-ink)}
+ .conn button:hover{text-decoration-color:var(--color-accent)}
+ .card:hover,.btn:hover,.r:hover,.grow:hover,.hrow:hover{background:var(--color-paper-2)}
+ .btn:active,.r:active{background:var(--color-paper-3)}
+}
+@media (prefers-reduced-motion:reduce){
+ html:not(.motion) *,html:not(.motion) *::before,html:not(.motion) *::after{animation:none!important}
+ html:not(.motion) :is(.btn,.card,nav button,.conn button):active{transform:none}
+ html:not(.motion) :is(a,button,.grow,.hrow){transition-property:color,background-color,text-decoration-color,opacity!important;transition-duration:var(--dur-micro)!important}
+ html:not(.motion) .bar-wait::after{transform:none;width:100%;animation:pulse 1.6s ease-in-out infinite alternate!important}
+ html.motion .r,html.motion .track i{transition-duration:var(--dur-sort)!important}
+}
+@keyframes pulse{from{opacity:.25}to{opacity:.7}}
+
+</style></head>
+<body><a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="head"><div class="brand">이직 진단<span translate="no">IBM HR Analytics</span></div><nav aria-label="화면"><button type="button" class="active" id="showDash" aria-pressed="true" onclick="go(0)">대시보드</button><button type="button" id="showNotes" aria-pressed="false" onclick="go(1)">발표 노트</button></nav></div></header>
+<main id="main" tabindex="-1">
+<section id="dashboard">
+<div class="hero"><div><h1>어느 직무부터 면담할까?</h1><p>다음 달 심층 면담은 한 직무만 가능합니다. 질문을 바꿔 1순위가 어떻게 달라지는지 보세요.</p>
+<div class="conn loading" id="conn" aria-live="polite"><span id="connText"><b>불러오는 중…</b> Google Sheets 수업용 시트</span></div></div>
+<div class="stats"><div><small>분석 인원</small><b id="stN">…</b></div><div><small>이직자</small><b id="stK">…</b></div><div><small>전체 이직 비율</small><b id="stR">…</b></div></div></div>
+<div id="state" class="state"><div class="bar-wait keep-motion" aria-hidden="true"></div><h2>수업용 시트를 불러오고 있습니다</h2><p>브라우저가 Google Sheets의 CSV를 직접 받아 계산합니다. 페이지에 저장해 둔 데이터는 없습니다.</p></div>
+<div id="content" hidden>
+<div class="cards" id="cards"></div>
+<div class="grid">
+<section class="box"><div class="top"><div><h2 id="rankTitle"></h2><p class="note">질문을 바꾸면 행이 새 순위로 옮겨 갑니다. 직무를 누르면 오른쪽 상세가 바뀝니다.</p></div><button type="button" class="btn" onclick="resetAll()">처음으로</button></div>
+<div id="ranks"></div><div id="interpret" class="rankinfo"></div>
+</section>
+<section class="box"><div class="flex"><h2 class="detailTitle" id="selected" translate="no"></h2><button type="button" class="btn" id="clear" onclick="pick(null)">선택 해제</button></div>
+<div id="facts" class="info" aria-live="polite"></div>
+<div class="section"><div class="flex"><h3>사람으로 보면</h3><span class="note">점 하나가 직원 한 명</span></div><div id="units" class="units" role="img"></div><div id="ulegend" class="ulegend"></div></div>
+<div class="section"><div class="flex"><h3>어느 직급에서 차이가 큰가?</h3><span class="note">직급을 가리키면 아래 표와 함께 표시됩니다.</span></div><div id="grades"></div></div>
+<div class="section"><div class="flex"><h3>같은 직급에서 야근 여부에 따라 다른가?</h3></div><div id="heat"></div><p class="hint">셀은 이직 비율과 이직자 수 / 분석 인원입니다. 20명 미만 집단은 †를 붙이고 테두리만 그립니다. 차이는 반올림 전 비율로 계산합니다.</p></div>
+</section></div>
+<aside class="decision"><h2>인사팀 회의 안건</h2><p id="action" aria-live="polite"></p></aside>
+</div>
+<noscript><div class="state"><h2>JavaScript가 필요합니다</h2><p>이 대시보드는 브라우저에서 Google Sheets 데이터를 불러와 계산합니다.</p></div></noscript>
+</section>
+
+<section id="notes" hidden>
+<div class="hero"><div><h1>발표 노트</h1><p>구성 의도, 데이터 연결, 창의적 구현, 예상 질문을 순서대로 담았습니다. 숫자는 모두 방금 불러온 시트에서 계산합니다.</p></div><button type="button" class="btn" onclick="go(0)">대시보드로 돌아가기</button></div>
+<div id="notesBody"></div>
+</section>
+
+<footer><span>IBM HR Analytics 수업용 가상 데이터, 직원 1명당 1행입니다. 관측 기간이 없어 연간 이직률이나 개인별 예측치로 해석할 수 없습니다.</span><span><a href="https://docs.google.com/spreadsheets/d/1ezVX8CuAOnp07PdeSxoLL6-GeNhf0EbjrXgXw3nn7bY/edit?gid=0#gid=0" target="_blank" rel="noopener">수업용 시트</a> &nbsp; / &nbsp; <a href="https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset" target="_blank" rel="noopener">Kaggle 원자료</a></span></footer>
+</main>
+<script>
+'use strict';
+/* ---------- 데이터 연결: 수업용 Google Sheets를 매번 브라우저에서 직접 불러온다 ---------- */
+const SHEET_ID='1ezVX8CuAOnp07PdeSxoLL6-GeNhf0EbjrXgXw3nn7bY', GID='0';
+const SHEET_URL='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&gid='+GID;
+const COLS={id:'직원ID',k:'이직',job:'직무',grade:'직급',ot:'야근여부',tenure:'근속년수(회사)'};
+const SMALL=20;
+
+const ids=x=>document.getElementById(x);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 운영체제의 '애니메이션 줄이기'를 따르되, 발표용으로 주소 뒤에 ?motion 을 붙이면 강제로 재생한다
+const forceMotion=new URLSearchParams(location.search).has('motion');
+if(forceMotion)document.documentElement.classList.add('motion');
+const still={get matches(){return !forceMotion&&matchMedia('(prefers-reduced-motion: reduce)').matches}};
+const unique=(v,f)=>[...new Set(v.map(x=>x[f]))].sort();
+const sum=(v,fn)=>v.reduce((a,x)=>a+fn(x),0);
+const portion=v=>sum(v,x=>x.k)/v.length;
+const pct=x=>Number.isFinite(x)?(100*x).toFixed(1)+'%':'없음';
+const fmt=(x,p=1)=>!Number.isFinite(x)?'없음':(Math.abs(x)<.5*10**(-p)?'':x>0?'+':'−')+Math.abs(x).toFixed(p);
+const num=x=>x.toLocaleString('en-US');
+
+let rows=[],base={},base2={},summary=[],meta=null,loaded=false,busy=false;
+let mode=2,sel=null;
+
+function parseCSV(t){
+ const out=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){
+  const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;
+  else if(c===','){row.push(f);f=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}
+  else f+=c;
+ }
+ if(f!==''||row.length){row.push(f);out.push(row)}
+ return out;
+}
+const stageOf=y=>y<2?'0~1년':y<5?'2~4년':y<10?'5~9년':'10년 이상';
+
+async function load(){
+ if(busy)return;busy=true;
+ const conn=ids('conn');conn.className='conn loading';ids('connText').innerHTML='<b>불러오는 중…</b> Google Sheets 수업용 시트';
+ const t0=performance.now();
+ try{
+  const res=await fetch(SHEET_URL,{cache:'no-store'});
+  if(!res.ok)throw new Error('시트가 오류를 돌려주었습니다 (HTTP '+res.status+').');
+  const text=(await res.text()).replace(/^\uFEFF/,'');
+  if(/^\s*</.test(text))throw new Error('CSV 대신 웹 페이지가 돌아왔습니다. 시트의 공유 설정이 “링크가 있는 모든 사용자”인지 확인하세요.');
+  const table=parseCSV(text);
+  const head=table[0].map(h=>h.trim()),idx={},missing=[];
+  for(const [key,name] of Object.entries(COLS)){idx[key]=head.indexOf(name);if(idx[key]<0)missing.push(name)}
+  if(missing.length)throw new Error('필요한 열을 찾지 못했습니다: '+missing.join(', '));
+  const body=table.slice(1).filter(r=>r.some(c=>c.trim()!==''));
+  const seen=new Set(),people=[];let dup=0,bad=0;
+  for(const r of body){
+   const id=(r[idx.id]||'').trim(),k=Number(r[idx.k]),job=(r[idx.job]||'').trim(),grade=(r[idx.grade]||'').trim(),ot=(r[idx.ot]||'').trim(),ten=Number(r[idx.tenure]);
+   if(seen.has(id)){dup++;continue}
+   if(!id||!(k===0||k===1)||!job||!grade||!(ot==='Yes'||ot==='No')||!Number.isFinite(ten)){bad++;continue}
+   seen.add(id);people.push({id,job,grade,ot,stage:stageOf(ten),k});
+  }
+  if(!people.length)throw new Error('분석할 수 있는 행이 없습니다.');
+  rows=people;
+  meta={total:body.length,used:people.length,dup,bad,cols:head.length,at:new Date(),ms:Math.round(performance.now()-t0)};
+  compute();
+  if(!loaded)restoreState();
+  else if(sel&&!summary.some(s=>s.job===sel))sel=null;
+  loaded=true;
+  ids('state').hidden=true;ids('content').hidden=false;
+  conn.className='conn';
+  renderAll();
+ }catch(e){
+  const msg=e instanceof TypeError?'네트워크 연결 또는 브라우저 보안 정책 때문에 시트에 접근하지 못했습니다.':e.message;
+  conn.className='conn error';
+  if(loaded){
+   ids('connText').innerHTML='<b>새로고침 실패.</b> '+esc(msg)+' 화면은 '+meta.at.toLocaleTimeString('ko-KR')+'에 불러온 데이터입니다. <button type="button" onclick="load()">다시 시도</button>';
+  }else{
+   ids('connText').innerHTML='<b>불러오지 못했습니다.</b> 아래 안내를 확인하세요.';
+   ids('state').innerHTML='<h2>데이터를 불러오지 못했습니다</h2><p>'+esc(msg)+'</p><button type="button" class="btn" onclick="load()">다시 시도</button>';
+  }
+ }finally{busy=false}
+}
+
+/* ---------- 계산 ---------- */
+function stats(v){
+ const n=v.length,k=sum(v,x=>x.k),b=sum(v,x=>base[x.grade]),b2=sum(v,x=>base2[x.grade+'|'+x.stage]);
+ return {n,k,b,b2,rate:n?k/n:NaN,gap:k-b,gap2:k-b2,oe:b?k/b:NaN};
+}
+function compute(){
+ base=Object.fromEntries(unique(rows,'grade').map(g=>[g,portion(rows.filter(r=>r.grade===g))]));
+ const groups={};for(const r of rows)(groups[r.grade+'|'+r.stage]??=[]).push(r);
+ base2=Object.fromEntries(Object.entries(groups).map(([key,v])=>[key,portion(v)]));
+ summary=unique(rows,'job').map(j=>({job:j,...stats(rows.filter(x=>x.job===j))}));
+}
+const modes=['rate','k','gap'];
+const labels=['이직 비율','이직자 수','직급 기준 대비 차이'];
+const titles=['이직 비율이 높은 직무','이직자가 많은 직무','직급 기준보다 이직자가 많은 직무'];
+const ranking=m=>[...summary].sort((a,b)=>b[modes[m]]-a[modes[m]]||b.k-a.k);
+const metric=(s,m)=>m===0?pct(s.rate):m===1?s.k+'명':fmt(s.gap)+'명';
+const caption=(s,m)=>m<2?num(s.n)+'명 중 '+s.k+'명 이직':'실제 '+s.k+'명, 직급 기준 '+s.b.toFixed(1)+'명';
+function gradeList(v){return unique(v,'grade').map(g=>{const set=v.filter(x=>x.grade===g);return {g,...stats(set),yes:stats(set.filter(x=>x.ot==='Yes')),no:stats(set.filter(x=>x.ot==='No'))}})}
+
+/* ---------- 화면 ---------- */
+function go(i){
+ ids('dashboard').hidden=!!i;ids('notes').hidden=!i;
+ ['showDash','showNotes'].forEach((id,j)=>{ids(id).classList.toggle('active',j===i);ids(id).setAttribute('aria-pressed',String(j===i))});
+ window.scrollTo(0,0);saveState();
+}
+// 화면 상태를 주소(#)에 남겨 새로고침·링크 공유 후에도 같은 화면이 열리게 한다
+function saveState(){if(!loaded)return;const p=new URLSearchParams();if(!ids('notes').hidden)p.set('view','notes');p.set('q',mode+1);p.set('job',sel||'');history.replaceState(null,'','#'+p)}
+function restoreState(){
+ const p=new URLSearchParams(location.hash.slice(1)),q=+p.get('q');
+ if(q>=1&&q<=3)mode=q-1;
+ const j=p.get('job');
+ sel=j===''?null:j&&summary.some(s=>s.job===j)?j:ranking(mode)[0].job;
+ if(p.get('view')==='notes')go(1);
+}
+function change(m){mode=m;sel=ranking(m)[0].job;draw();saveState()}
+function pick(j){sel=j;detail();saveState();document.querySelectorAll('.r').forEach(el=>{const hit=el.dataset.job===sel;el.classList.toggle('sel',hit);el.setAttribute('aria-pressed',String(hit))})}
+function resetAll(){change(2)}
+
+function renderAll(){
+ const all=stats(rows);
+ ids('stN').innerHTML=num(all.n)+'<em>명</em>';ids('stK').innerHTML=num(all.k)+'<em>명</em>';ids('stR').textContent=pct(all.rate);
+ const skipped=meta.dup+meta.bad;
+ ids('connText').innerHTML='<b>Google Sheets에서 불러옴.</b> 시트 '+num(meta.total)+'행 중 '+num(meta.used)+'명을 분석했습니다'+(skipped?'(중복 '+meta.dup+'행, 형식 오류 '+meta.bad+'행 제외)':'')+'. '+meta.at.toLocaleTimeString('ko-KR')+', '+meta.ms+'ms. <button type="button" onclick="load()">새로고침</button>';
+ draw();renderNotes();
+}
+
+function draw(){
+ ids('cards').innerHTML=modes.map((_,i)=>{const w=ranking(i)[0];return '<button class="card '+(mode===i?'active':'')+'" aria-pressed="'+(mode===i)+'" data-mode="'+i+'"><small>질문 '+(i+1)+'. '+labels[i]+' 1위</small><span class="flex"><b translate="no">'+esc(w.job)+'</b><em>'+metric(w,i)+'</em></span><span class="note">'+caption(w,i)+'</span></button>'}).join('');
+ ids('cards').querySelectorAll('.card').forEach(b=>b.onclick=()=>change(+b.dataset.mode));
+ ids('rankTitle').textContent=titles[mode];
+
+ // FLIP: 이전 위치와 막대 길이를 기억했다가 새 순위로 이동시킨다
+ const prev={};
+ ids('ranks').querySelectorAll('.r').forEach(el=>{const bar=el.querySelector('i');const now=getComputedStyle(bar).transform;prev[el.dataset.job]={top:el.getBoundingClientRect().top,tf:now&&now!=='none'?now:bar.style.transform}});
+ const bar=(l,w)=>'translateX('+l+'%) scaleX('+(w/100)+')';
+ const animate=!still.matches,list=ranking(mode),val=s=>s[modes[mode]];
+ const limit=Math.max(...list.map(s=>Math.abs(val(s))))*1.08||1;
+ ids('ranks').innerHTML='<div class="rankHead"><span>#</span><span>직무</span><span>'+(mode===2?'기준 미만　│　기준 초과':labels[mode])+'</span><span>'+(mode===0?'비율':mode===1?'인원':'차이')+'</span></div>'+list.map((s,i)=>{
+  const v=val(s),w=Math.abs(v)/limit*(mode===2?50:100),l=mode===2?(v<0?50-w:50):0;
+  const to=bar(l,w),p=prev[s.job],from=animate?(p?p.tf:bar(mode===2?50:0,0)):to;
+  return '<button type="button" class="r '+(sel===s.job?'sel':'')+'" data-job="'+esc(s.job)+'" data-tf="'+to+'" aria-pressed="'+(sel===s.job)+'" title="'+esc(s.job)+': '+s.k+' / '+s.n+'명, '+pct(s.rate)+', 직급 기준 '+s.b.toFixed(2)+'명, 차이 '+fmt(s.gap,2)+'명, 실제/기준 '+s.oe.toFixed(2)+'배"><span class="ord">'+(i+1)+'</span><span class="name" translate="no">'+esc(s.job)+'</span><span class="track">'+(mode===2?'<span class="axis"></span>':'')+'<i class="'+(v<0?'neg':'')+'" style="transform:'+from+'"></i></span><b>'+metric(s,mode)+'</b></button>';
+ }).join('');
+ const els=[...ids('ranks').querySelectorAll('.r')];
+ els.forEach(el=>el.onclick=()=>pick(el.dataset.job===sel?null:el.dataset.job));
+ if(animate){
+  const tops=els.map(el=>el.getBoundingClientRect().top);
+  els.forEach((el,i)=>{const p=prev[el.dataset.job];const dy=p?p.top-tops[i]:0;if(dy){el.style.transition='none';el.style.transform='translateY('+dy+'px)';el.style.zIndex=2}});
+  void ids('ranks').offsetHeight;
+  requestAnimationFrame(()=>els.forEach(el=>{
+   el.querySelector('i').style.transform=el.dataset.tf;
+   if(!el.style.transform)return;
+   el.style.transition='transform var(--dur-sort) var(--ease-in-out),background-color var(--dur-micro) var(--ease-hover)';el.style.transform='';
+   const done=e=>{if(e.target!==el||e.propertyName!=='transform')return;el.style.zIndex='';el.style.transition='';el.removeEventListener('transitionend',done)};el.addEventListener('transitionend',done);
+  }));
+ }
+ ids('interpret').innerHTML=[
+  '직무별 이직자 수를 해당 직무의 전체 인원으로 나눕니다. 인원이 적은 직무는 몇 명의 이직으로도 비율이 크게 달라집니다.',
+  '이직자 수는 업무 공백과 충원 부담을 검토할 때 유용합니다. 실제 충원 수요는 직무별 정원과 사업계획을 함께 확인해야 합니다.',
+  '<div class="legend"><span><i class="key"></i>전사 동일 직급 기준 초과</span><span><i class="key grey"></i>기준 미만</span></div><p style="margin-top:6px">직급별 인원에 전사 동일 직급의 이직 비율을 곱해 더한 값(직급 기준)을 실제 이직자 수에서 뺍니다. 직급 구성이 다른 직무를 같은 잣대로 비교하기 위한 면담 순서 참고치입니다.</p>'
+ ][mode];
+ detail();
+}
+
+function light(g){document.querySelectorAll('[data-grade]').forEach(el=>{el.classList.toggle('lit',!!g&&el.dataset.grade===g);el.classList.toggle('dim',!!g&&el.dataset.grade!==g)})}
+function cell(s){
+ if(!s.n)return '<span class="none">해당 없음</span>';
+ const tiny=s.n<SMALL,lv=s.rate>=.35?4:s.rate>=.2?3:s.rate>=.1?2:s.rate>0?1:0;
+ return '<span class="cell '+(tiny?'tiny':'h'+lv)+'">'+pct(s.rate)+(tiny?'†':'')+'<small>'+s.k+'/'+s.n+'</small></span>';
+}
+function units(s,name){
+ const e=Math.round(s.b),both=Math.min(s.k,e),over=Math.max(0,s.k-e),under=Math.max(0,e-s.k);
+ let html='';
+ for(let i=0;i<s.n;i++){
+  const c=i<both?'in':i<both+over?'over':i<both+over+under?'miss':'';
+  html+=c?'<i class="'+c+'"></i>':'<i></i>';
+ }
+ const box=ids('units');box.className='units'+(s.n>420?' xs':'');box.innerHTML=html;
+ box.setAttribute('aria-label',name+' '+s.n+'명 중 직급 기준 이직 약 '+e+'명, 실제 이직 '+s.k+'명');
+ ids('ulegend').innerHTML='<span><i class="in"></i>직급 기준 안의 이직 <b>'+both+'명</b></span>'+(over?'<span><i class="over"></i>기준을 넘은 이직 <b>'+over+'명</b></span>':'')+(under?'<span><i class="miss"></i>기준보다 적게 이직 <b>'+under+'명</b></span>':'')+'<span><i class="rest"></i>재직 '+num(s.n-s.k)+'명</span>';
+}
+const follow={
+ 'Sales Executive':'영업 리더와 함께 담당 고객 수, 목표 배분, 마감 직전 추가 업무를 점검하세요.',
+ 'Sales Representative':'첫 목표를 부여한 시점과 동행 교육 기회를 면담에서 확인하세요.',
+ 'Laboratory Technician':'업무 인수인계와 숙련자 지원이 충분했는지 확인하세요.',
+ 'Research Scientist':'업무가 특정 프로젝트에 몰렸는지 확인하세요.',
+ 'Human Resources':'개별 직급의 비율을 순위화하기 전에 면담 기록과 실제 업무 범위를 살펴보세요.'
+};
+function actionText(v,s,gl){
+ const top=ranking(2)[0];
+ if(!sel)return '<b>전사 수치입니다.</b> 직급 기준과의 차이는 전사를 합하면 0명이 됩니다. 직급 구성을 반영했을 때 이직자가 기준을 가장 많이 넘은 직무는 '+esc(top.job)+'('+fmt(top.gap)+'명)입니다. 한 직무를 선택해 같은 직급 안에서 야근 여부에 따른 차이를 살펴보세요.';
+ const solid=gl.filter(a=>a.n>=SMALL),pool=solid.length?solid:gl;
+ const out=[],otLine=a=>a.yes.n&&a.no.n?a.g+'의 야근 집단은 '+pct(a.yes.rate)+'('+a.yes.k+'/'+a.yes.n+(a.yes.n<SMALL?'†':'')+'), 비야근 집단은 '+pct(a.no.rate)+'('+a.no.k+'/'+a.no.n+(a.no.n<SMALL?'†':'')+')입니다.':'';
+ if(s.gap>=.5){
+  const f=[...pool].sort((a,b)=>b.gap-a.gap)[0];
+  out.push('<b>'+f.g+' 구간부터 확인합니다.</b> 이 직무는 직급 기준보다 이직자가 '+s.gap.toFixed(1)+'명 많고(실제/기준 '+s.oe.toFixed(2)+'배), 그중 '+f.g+'에서 '+fmt(f.gap)+'명 차이가 납니다. '+otLine(f));
+ }else{
+  out.push('<b>직무 전체로는 직급 기준'+(s.gap<=-.5?'보다 이직자가 '+Math.abs(s.gap).toFixed(1)+'명 적습니다.':'과 비슷합니다.')+'</b>');
+  const hot=gl.flatMap(a=>[{g:a.g,t:'야근',...a.yes},{g:a.g,t:'비야근',...a.no}]).filter(c=>c.n>=SMALL).sort((a,b)=>b.rate-a.rate)[0];
+  if(hot&&hot.rate>=s.rate*1.5)out.push('다만 '+hot.g+' '+hot.t+' 집단은 '+hot.n+'명 중 '+hot.k+'명('+pct(hot.rate)+')이 이직해 직무 평균 '+pct(s.rate)+'보다 높습니다.');
+ }
+ const st=unique(v,'stage').map(g=>({g,...stats(v.filter(x=>x.stage===g))})).filter(a=>a.n>=SMALL).sort((a,b)=>b.rate-a.rate)[0];
+ if(st&&st.rate>=s.rate*1.3)out.push('근속 '+st.g+' 구간은 '+st.n+'명 중 '+st.k+'명('+pct(st.rate)+')이 이직했습니다.');
+ if(gl.some(a=>a.n<SMALL))out.push('† 표시 직급은 20명 미만이라 비율 비교에 주의합니다.');
+ out.push(follow[sel]||'직급 기준보다 이직자가 적더라도 대체가 어려운 업무가 있는지, 인수인계 계획이 마련되어 있는지 확인하세요.');
+ return out.join(' ');
+}
+function detail(){
+ const v=sel?rows.filter(x=>x.job===sel):rows,s=stats(v),gl=gradeList(v);
+ ids('selected').textContent=sel||'전체 직무';ids('clear').hidden=!sel;
+ ids('facts').innerHTML='<span>이직 <b>'+s.k+' / '+num(s.n)+'명</b></span><span>비율 <b>'+pct(s.rate)+'</b></span><span>직급 기준 <b>'+s.b.toFixed(1)+'명</b></span><span>차이 <b>'+fmt(s.gap)+'명</b></span><span>실제/기준 <b>'+s.oe.toFixed(2)+'배</b></span>';
+ units(s,sel||'전체 직무');
+ ids('grades').innerHTML='<div class="ghead"><span>직급</span><span>이직 / 인원</span><span>이직 비율</span><span>전사 동급</span><span>인원 차이</span></div>'+gl.map(a=>'<div class="grow" tabindex="0" data-grade="'+esc(a.g)+'" title="전사 '+esc(a.g)+' 비율을 적용한 기준 인원 '+a.b.toFixed(2)+'명"><b>'+esc(a.g)+'</b><span>'+a.k+' / '+a.n+'</span><span class="rate"><i style="width:'+a.rate*100+'%"></i>'+pct(a.rate)+(a.n<SMALL?'†':'')+'</span><span>'+pct(base[a.g])+'</span><span class="diff '+(a.gap<0?'n':'')+'">'+fmt(a.gap)+'명</span></div>').join('');
+ ids('heat').innerHTML='<div class="hhead"><span>직급</span><span>야근 없음</span><span>야근 있음</span><span>있음 − 없음</span></div>'+gl.map(a=>'<div class="hrow" tabindex="0" data-grade="'+esc(a.g)+'"><b>'+esc(a.g)+'</b>'+cell(a.no)+cell(a.yes)+'<span class="delta">'+(a.yes.n&&a.no.n?fmt(100*(a.yes.rate-a.no.rate))+'%p'+(Math.min(a.yes.n,a.no.n)<SMALL?'†':''):'<span class="none">해당 없음</span>')+'</span></div>').join('');
+ document.querySelectorAll('[data-grade]').forEach(el=>{el.onmouseenter=el.onfocus=()=>light(el.dataset.grade);el.onmouseleave=el.onblur=()=>light(null)});
+ ids('action').innerHTML=actionText(v,s,gl)+' <span class="muted">야근과 이직의 연관성만으로 원인을 단정할 수 없습니다.</span>';
+}
+
+/* ---------- 발표 노트: 이것도 전부 불러온 데이터로 계산 ---------- */
+function renderNotes(){
+ const r=[0,1,2].map(m=>ranking(m)[0]),top=r[2],all=stats(rows);
+ const next=['초기 정착 과정과 목표 부여 방식','결원 규모, 충원 소요 기간과 대체 가능성','차이가 큰 직급의 업무 배분과 야근 경위'];
+ const why=[s=>s.k+' / '+s.n+'명, '+pct(s.rate),s=>s.k+' / '+s.n+'명, '+pct(s.rate),s=>'실제 '+s.k+'명, 직급 기준 약 '+Math.round(s.b)+'명'];
+ const q=['어디에서 이직 비율이 높은가?','어디에서 인력 공백이 큰가?','직급 구성을 감안해도 이직이 많은 곳은?'];
+ const tv=rows.filter(x=>x.job===top.job),tg=gradeList(tv);
+ const byOE=[...summary].sort((a,b)=>b.oe-a.oe),by2=[...summary].sort((a,b)=>b.gap2-a.gap2);
+ const ot=['Yes','No'].map(o=>stats(rows.filter(x=>x.ot===o)));
+ const g=[...unique(rows,'grade')].map(x=>x+' '+pct(base[x])).join(', ');
+ ids('notesBody').innerHTML=
+ '<article class="paper"><h2>구성 의도: 누가, 무엇을 결정하는가</h2>'+
+ '<p><b>보는 사람</b>은 인사팀장과 HRBP입니다. <b>결정할 일</b>은 하나입니다. “다음 달 한 직무만 심층 면담할 수 있다면 어디부터 시작할까?” 같은 데이터를 세 기준으로 정렬하면 1순위가 모두 달라집니다. 이 대시보드의 메시지는 <b>“무엇을 묻느냐에 따라 답이 달라지고, 면담 우선순위는 직급 구성을 감안해서 정해야 한다”</b>입니다.</p>'+
+ '<div class="wide"><table><thead><tr><th>회의에서 묻는 질문</th><th>1순위 직무</th><th>근거</th><th>면담에서 확인할 것</th></tr></thead><tbody>'+
+ r.map((s,i)=>'<tr'+(i===2?' class="hl"':'')+'><td>'+q[i]+'</td><td>'+esc(s.job)+'</td><td>'+why[i](s)+'</td><td>'+next[i]+'</td></tr>').join('')+'</tbody></table></div>'+
+ '<p class="aside"><b>발표 첫 문장</b>　“한 직무만 면담할 수 있다면 어디를 고르시겠습니까? 이직 비율 1위는 '+esc(r[0].job)+', 이직자 수 1위는 '+esc(r[1].job)+'입니다. 그런데 직급 구성을 감안하면 '+esc(r[2].job)+' 직무가 먼저 눈에 들어옵니다.”</p></article>'+
+
+ '<article class="paper"><h2>데이터 연결 방식: 하드코딩 없이 매번 시트에서</h2>'+
+ '<div class="flow"><div><b>① Google Sheets</b>교수자가 공유한 수업용 시트(링크 열람 가능)</div><div><b>② gviz CSV 엔드포인트</b>브라우저가 <code>fetch()</code>로 직접 요청합니다. 응답에 CORS 허용 헤더가 있어 서버가 필요 없습니다.</div><div><b>③ 파싱·검증</b>열 이름으로 필요한 6개 열을 찾고, 직원ID 중복과 값 형식을 검사합니다.</div><div><b>④ 브라우저에서 집계</b>KPI, 순위, 막대 길이, 회의 안건 문구, 이 노트의 표까지 모두 계산합니다.</div></div>'+
+ '<pre>const URL = "https://docs.google.com/spreadsheets/d/&lt;시트ID&gt;/gviz/tq?tqx=out:csv&amp;gid=0";\nconst csv = await (await fetch(URL, { cache: "no-store" })).text();</pre>'+
+ '<div class="wide"><table><tbody>'+
+ '<tr><td>마지막으로 불러온 시각</td><td>'+meta.at.toLocaleString('ko-KR')+', 응답 '+meta.ms+'ms</td></tr>'+
+ '<tr><td>시트 행 / 분석 인원</td><td>'+num(meta.total)+'행 / '+num(meta.used)+'명 (중복 ID '+meta.dup+'행, 형식 오류 '+meta.bad+'행 제외)</td></tr>'+
+ '<tr><td>사용한 열</td><td>'+Object.values(COLS).join(', ')+' (시트 전체 '+meta.cols+'개 열 중 6개). 나이·성별 등은 사용하지 않습니다.</td></tr>'+
+ '<tr><td>바뀌면?</td><td>시트 값이 바뀌면 상단 ‘새로고침’ 또는 페이지를 다시 열 때 숫자, 순위와 문구가 함께 바뀝니다. 실패하면 예비 데이터 대신 오류와 ‘다시 시도’를 보여줍니다.</td></tr>'+
+ '</tbody></table></div></article>'+
+
+ '<article class="paper"><h2>직급 기준 인원은 이렇게 계산합니다</h2>'+
+ '<p>전사 직급별 이직 비율은 '+g+'로 직급마다 크게 다릅니다. G1이 많은 직무와 G2가 많은 직무에 똑같이 전사 '+pct(all.rate)+'를 적용하면 직무 특성과 직급 구성이 섞입니다. 그래서 <b>직무 안의 직급별 인원 × 전사 동일 직급 이직 비율</b>을 더해 직급 기준 인원을 만들고 실제 이직자와 비교합니다(간접 표준화).</p>'+
+ '<div class="wide"><table><thead><tr><th>'+esc(top.job)+'</th><th class="num">직무 내 인원</th><th class="num">전사 동급 이직 비율</th><th class="num">직급 기준 인원</th><th class="num">실제 이직자</th><th class="num">실제 − 기준</th></tr></thead><tbody>'+
+ tg.map(a=>'<tr><td>'+esc(a.g)+'</td><td class="num">'+a.n+'명</td><td class="num">'+pct(base[a.g])+'</td><td class="num">'+a.b.toFixed(2)+'명</td><td class="num">'+a.k+'명</td><td class="num">'+fmt(a.gap,2)+'명</td></tr>').join('')+
+ '<tr class="hl"><td>합계</td><td class="num">'+top.n+'명</td><td class="num">직급 구성 반영 '+pct(top.b/top.n)+'</td><td class="num">'+top.b.toFixed(2)+'명</td><td class="num">'+top.k+'명</td><td class="num"><b>'+fmt(top.gap,2)+'명</b></td></tr></tbody></table></div>'+
+ '<p class="aside"><b>해석 범위</b>　차이 '+fmt(top.gap)+'명은 직급별 전사 비율을 적용한 비교값과의 차이입니다. 막을 수 있었던 이직자 수나 비용으로 환산할 근거는 없습니다.</p></article>'+
+
+ '<article class="paper"><h2>창의적으로 구현한 부분</h2><ol>'+
+ '<li><b>기준을 바꾸면 순위가 “움직이는” 막대</b>　상단 카드를 누르면 막대가 새 순위로 미끄러지며 이동합니다. “같은 데이터인데 1위가 바뀐다”는 메시지를 말 대신 움직임으로 보여줍니다.</li>'+
+ '<li><b>사람으로 보는 점 차트</b>　점 하나가 직원 한 명입니다. 직급 기준만큼의 이직은 회색, 기준을 넘은 이직은 청록색으로 채워 “'+fmt(top.gap)+'명”을 사람 수로 체감하게 합니다.</li>'+
+ '<li><b>직급 연결 하이라이트</b>　직급 표에 마우스를 올리면 야근 비교 표의 같은 직급이 함께 강조됩니다. 키보드 포커스로도 동작합니다.</li>'+
+ '<li><b>데이터가 쓰는 회의 안건</b>　선택한 직무에서 차이가 가장 큰 직급, 야근 집단 비교, 두드러진 근속 구간을 찾아 안건 문장을 자동으로 만듭니다. 20명 미만 집단은 †로 경고합니다.</li></ol></article>'+
+
+ '<article class="paper"><h2>예상 질문과 답</h2>'+
+ '<div class="qa"><h3>Q. 인원 차이는 인원이 많은 직무가 유리한 지표 아닌가요?</h3><p>맞습니다. 그래서 규모와 무관한 <b>실제/기준 비율</b>도 함께 봅니다. 이 비율로 보면 1위는 '+esc(byOE[0].job)+'('+byOE[0].oe.toFixed(2)+'배)'+(byOE[0].job===top.job?'로, 결론이 유지됩니다.':'입니다. 인원 차이 1위와 다르므로 두 값을 함께 제시합니다.')+'</p>'+
+ '<div class="wide"><table><thead><tr><th>직무</th><th class="num">실제</th><th class="num">직급 기준</th><th class="num">차이</th><th class="num">실제/기준</th></tr></thead><tbody>'+byOE.map(s=>'<tr'+(s.job===top.job?' class="hl"':'')+'><td>'+esc(s.job)+'</td><td class="num">'+s.k+'명</td><td class="num">'+s.b.toFixed(1)+'명</td><td class="num">'+fmt(s.gap)+'명</td><td class="num">'+s.oe.toFixed(2)+'배</td></tr>').join('')+'</tbody></table></div></div>'+
+ '<div class="qa"><h3>Q. 근속연수까지 보정해도 같은 결론인가요?</h3><p>직급과 근속 구간(0~1, 2~4, 5~9, 10년 이상)을 함께 맞춘 기준으로 다시 계산하면 1위는 '+esc(by2[0].job)+'('+fmt(by2[0].gap2)+'명)입니다. '+esc(top.job)+'의 기준은 '+top.b2.toFixed(2)+'명, 차이는 '+fmt(top.gap2,2)+'명입니다. 세부 구간 인원이 적어질 수 있어 보조 검산으로만 씁니다.</p></div>'+
+ '<div class="qa"><h3>Q. 야근이 이직의 원인인가요?</h3><p>단정할 수 없습니다. 전사적으로 야근 집단 이직 비율은 '+pct(ot[0].rate)+', 비야근 집단은 '+pct(ot[1].rate)+'로 차이가 크지만, 업무량·직무 특성 같은 다른 요인이 함께 움직였을 수 있습니다. 그래서 대시보드는 결론이 아니라 <b>면담에서 확인할 가설</b>을 제시합니다.</p></div>'+
+ '<div class="qa"><h3>Q. 이직 비율을 연간 이직률로 봐도 되나요?</h3><p>아닙니다. 이 데이터는 관측 기간이 없고 자발·비자발 구분도 없습니다. 개인별 이직 가능성을 예측하는 용도로도 쓰지 않습니다.</p></div>'+
+ '<div class="qa"><h3>Q. 왜 Tableau가 아니라 웹으로 만들었나요?</h3><p>결정 과정 자체를 화면으로 보여주고 싶었습니다. 기준 전환과 순위 이동, 사람 단위 점 차트, 데이터로 생성되는 안건 문구를 하나의 흐름으로 묶기 위해 직접 구현했습니다.</p></div></article>'+
+
+ '<article class="paper"><h2>5분 시연 순서</h2><ol>'+
+ '<li><b>0:00 질문 던지기</b>　“한 직무만 면담한다면?” 청중에게 먼저 골라 보게 합니다.</li>'+
+ '<li><b>0:40 데이터 연결</b>　상단의 연결 표시와 ‘새로고침’을 보여주고, 이 노트의 02를 짧게 설명합니다.</li>'+
+ '<li><b>1:30 세 기준 전환</b>　이직 비율 1위 '+esc(r[0].job)+' → 이직자 수 1위 '+esc(r[1].job)+' → 직급 기준 대비 1위 '+esc(r[2].job)+'. 막대가 움직이는 장면을 보여줍니다.</li>'+
+ '<li><b>2:30 사람 점 차트와 직급</b>　'+esc(top.job)+'의 청록색 점 '+Math.max(0,top.k-Math.round(top.b))+'개를 가리키고, 차이가 큰 직급에 마우스를 올려 야근 비교로 넘어갑니다.</li>'+
+ '<li><b>3:30 회의 안건</b>　하단 안건 문장을 읽고 “원인 단정이 아니라 면담 가설”임을 강조합니다.</li>'+
+ '<li><b>4:15 마무리</b>　창의적 구현 4가지를 한 문장씩 요약하고 Q&amp;A로 넘어갑니다.</li></ol>'+
+ '<h3 style="margin:18px 0 10px">제출 직전 체크리스트</h3><div class="check">'+
+ ['배포 URL을 시크릿 창에서 열어 시트가 불러와지는지 확인했다.','상단에 '+num(all.n)+'명, '+num(all.k)+'명, '+pct(all.rate)+'가 보인다.','세 기준 카드에서 1위가 각각 다르고 단위가 바뀐다.','직무 선택 해제 후 전체 직무의 인원 차이가 0명이다.','직급 하이라이트와 새로고침이 정상 작동한다.','발표 PC에서 막대 이동이 보인다. 안 보이면 주소 끝에 ?motion 을 붙인다.','휴대폰 폭에서도 표와 점 차트가 넘치지 않는다.','발표 노트의 숫자가 대시보드와 같다.','eCampus에 배포 URL을 제출했다.'].map(t=>'<label><input type="checkbox">'+t+'</label>').join('')+
+ '</div></article>';
+}
+
+load();
+</script>
+</body></html>
