@@ -498,6 +498,14 @@ function renderNotes(){
  const byOE=[...summary].sort((a,b)=>b.oe-a.oe),by2=[...summary].sort((a,b)=>b.gap2-a.gap2);
  const ot=['Yes','No'].map(o=>stats(rows.filter(x=>x.ot===o)));
  const g=[...unique(rows,'grade')].map(x=>x+' '+pct(base[x])).join(', ');
+ /* 기준을 더 잘게 맞춰도 1위가 유지되는지: 칸별 전사 이직 비율로 직무별 기준 인원을 다시 만든다 */
+ const adj=(label,f)=>{const cells={};for(const x of rows)(cells[f(x)]??=[]).push(x);
+  const rate=Object.fromEntries(Object.entries(cells).map(([c,v])=>[c,portion(v)]));
+  const list=unique(rows,'job').map(j=>{const v=rows.filter(x=>x.job===j),k=sum(v,x=>x.k),b=sum(v,x=>rate[f(x)]);return{job:j,k,b,gap:k-b}}).sort((a,b)=>b.gap-a.gap);
+  const me=list.find(s=>s.job===top.job);
+  return{label,b:me.b,gap:me.gap,rank:list.findIndex(s=>s.job===top.job)+1,cells:Object.keys(cells).length,small:Object.values(cells).filter(v=>v.length<20).length}};
+ const checks=[adj('직급',x=>x.grade),adj('직급 + 야근',x=>x.grade+'|'+x.ot),adj('직급 + 야근 + 근속',x=>x.grade+'|'+x.ot+'|'+x.stage)];
+ const share=v=>v.filter(x=>x.ot==='Yes').length/v.length;
  ids('notesBody').innerHTML=
  '<article class="paper"><h2>구성 의도: 누가, 무엇을 결정하는가</h2>'+
  '<p><b>보는 사람</b>은 인사팀장과 HRBP입니다. <b>결정할 일</b>은 하나입니다. “다음 달 한 직무만 심층 면담할 수 있다면 어디부터 시작할까?” 같은 데이터를 세 기준으로 정렬하면 1순위가 모두 달라집니다. 이 대시보드의 메시지는 <b>“무엇을 묻느냐에 따라 답이 달라지고, 면담 우선순위는 직급 구성을 감안해서 정해야 한다”</b>입니다.</p>'+
@@ -532,6 +540,10 @@ function renderNotes(){
  '<div class="qa"><h3>Q. 인원 차이는 인원이 많은 직무가 유리한 지표 아닌가요?</h3><p>맞습니다. 그래서 규모와 무관한 <b>실제/기준 비율</b>도 함께 봅니다. 이 비율로 보면 1위는 '+esc(byOE[0].job)+'('+byOE[0].oe.toFixed(2)+'배)'+(byOE[0].job===top.job?'로, 결론이 유지됩니다.':'입니다. 인원 차이 1위와 다르므로 두 값을 함께 제시합니다.')+'</p>'+
  '<div class="wide"><table><thead><tr><th>직무</th><th class="num">실제</th><th class="num">직급 기준</th><th class="num">차이</th><th class="num">실제/기준</th></tr></thead><tbody>'+byOE.map(s=>'<tr'+(s.job===top.job?' class="hl"':'')+'><td>'+esc(s.job)+'</td><td class="num">'+s.k+'명</td><td class="num">'+s.b.toFixed(1)+'명</td><td class="num">'+fmt(s.gap)+'명</td><td class="num">'+s.oe.toFixed(2)+'배</td></tr>').join('')+'</tbody></table></div></div>'+
  '<div class="qa"><h3>Q. 근속연수까지 보정해도 같은 결론인가요?</h3><p>직급과 근속 구간(0~1, 2~4, 5~9, 10년 이상)을 함께 맞춘 기준으로 다시 계산하면 1위는 '+esc(by2[0].job)+'('+fmt(by2[0].gap2)+'명)입니다. '+esc(top.job)+'의 기준은 '+top.b2.toFixed(2)+'명, 차이는 '+fmt(top.gap2,2)+'명입니다. 세부 구간 인원이 적어질 수 있어 보조 검산으로만 씁니다.</p></div>'+
+ '<div class="qa"><h3>Q. 야근이 많은 직무라서 생긴 차이 아닌가요?</h3><p>'+esc(top.job)+'의 야근 비율은 '+pct(share(tv))+'로 전사 '+pct(share(rows))+'와 비슷합니다. 직급에 야근 여부와 근속 구간까지 맞춘 기준으로 다시 계산해도 '+(checks.every(c=>c.rank===1)?'1위가 유지됩니다.':'순위가 달라지므로 세 결과를 함께 제시합니다.')+'</p>'+
+ '<div class="wide"><table><thead><tr><th>함께 맞춘 기준</th><th class="num">'+esc(top.job)+' 기준 인원</th><th class="num">실제 − 기준</th><th class="num">직무 순위</th><th class="num">20명 미만 칸</th></tr></thead><tbody>'+
+ checks.map((c,i)=>'<tr'+(i===0?' class="hl"':'')+'><td>'+c.label+(i===0?' (대시보드 기준)':'')+'</td><td class="num">'+c.b.toFixed(1)+'명</td><td class="num">'+fmt(c.gap)+'명</td><td class="num">'+c.rank+'위</td><td class="num">'+c.small+' / '+c.cells+'</td></tr>').join('')+
+ '</tbody></table></div><p class="aside"><b>읽는 법</b>　칸을 잘게 나눌수록 20명 미만 칸이 늘어 비율이 흔들립니다. 그래서 대시보드는 직급 기준을 쓰고, 표의 아래쪽 두 줄은 보조 검산으로만 봅니다.</p></div>'+
  '<div class="qa"><h3>Q. 야근이 이직의 원인인가요?</h3><p>단정할 수 없습니다. 전사적으로 야근 집단 이직 비율은 '+pct(ot[0].rate)+', 비야근 집단은 '+pct(ot[1].rate)+'로 차이가 크지만, 업무량·직무 특성 같은 다른 요인이 함께 움직였을 수 있습니다. 그래서 대시보드는 결론이 아니라 <b>면담에서 확인할 가설</b>을 제시합니다.</p></div>'+
  '<div class="qa"><h3>Q. 이직 비율을 연간 이직률로 봐도 되나요?</h3><p>아닙니다. 이 데이터는 관측 기간이 없고 자발·비자발 구분도 없습니다. 개인별 이직 가능성을 예측하는 용도로도 쓰지 않습니다.</p></div>'+
  '<div class="qa"><h3>Q. 왜 Tableau가 아니라 웹으로 만들었나요?</h3><p>결정 과정 자체를 화면으로 보여주고 싶었습니다. 기준 전환과 순위 이동, 사람 단위 점 차트, 데이터로 생성되는 안건 문구를 하나의 흐름으로 묶기 위해 직접 구현했습니다.</p></div></article>'+
