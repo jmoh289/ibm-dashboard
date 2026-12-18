@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>이직 진단: 어느 직무부터 면담할까?</title>
-<meta name="description" content="IBM HR Analytics 수업용 시트를 불러와, 직급 구성을 감안했을 때 이직자가 많은 직무부터 면담 순서를 정하는 대시보드입니다.">
+<title>이직 현황 보고: 어디에 몰렸고 무엇을 할까</title>
+<meta name="description" content="인사팀장이 경영진에게 보고하는 이직 현황 대시보드입니다. 수업용 시트를 불러와 직급 구성을 감안했을 때 이직이 예상보다 많은 조직과 직무를 짚고, 대응을 제안합니다.">
 <meta name="theme-color" content="#f6f4ef">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&family=Noto+Sans+KR:wght@500;800&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -167,6 +167,17 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-xs) var(--space-lg);margin:var(--space-xl) 0;padding-top:var(--space-md);border-top:var(--rule-hair) solid var(--color-rule);font-size:var(--text-xs);color:var(--color-muted);line-height:1.7}
 footer a{color:var(--color-ink)}
 
+/* exec report additions */
+.en{font-family:var(--font-display);font-size:var(--text-xs);font-weight:500;font-variation-settings:"opsz" 12;color:var(--color-muted);white-space:nowrap}
+.card.active .en{color:var(--color-rule)}
+.r .name .en{margin-left:var(--space-3xs)}
+.orgs{margin-bottom:var(--space-xl)}
+.orgs td b{font-family:var(--font-display);font-weight:800;color:var(--color-ink)}
+.why{border-top:0;padding-top:0;margin-bottom:var(--space-sm)}
+.decision ol{margin:var(--space-sm) 0 0;padding-left:var(--space-lg);display:grid;gap:var(--space-xs)}
+.decision li{font-size:var(--text-lg);line-height:1.55;color:var(--color-paper);max-width:62ch}
+.check-note{font-size:var(--text-sm);line-height:1.7;color:var(--color-ink-2);max-width:60ch}
+
 /* notes tab */
 #notes .hero{grid-template-columns:minmax(0,1fr) auto}
 .paper{border-top:var(--rule-heavy) solid var(--color-ink);padding:var(--space-md) 0 var(--space-xl)}
@@ -241,23 +252,26 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--text-sm);line-he
 <header><div class="head"><div class="brand">이직 진단<span translate="no">IBM HR Analytics</span></div><nav aria-label="화면"><button type="button" class="active" id="showDash" aria-pressed="true" onclick="go(0)">대시보드</button><button type="button" id="showNotes" aria-pressed="false" onclick="go(1)">근거와 방법</button></nav></div></header>
 <main id="main" tabindex="-1">
 <section id="dashboard">
-<div class="hero"><div><h1>어느 직무부터 면담할까?</h1><p>다음 달 심층 면담은 한 직무만 가능합니다. 질문을 바꿔 1순위가 어떻게 달라지는지 보세요.</p>
+<div class="hero"><div><h1 id="headline">이직이 몰린 조직과 대응 제안</h1><p id="lede">인사팀이 경영진께 드리는 이직 현황 보고입니다. 직급 구성을 감안해 이직이 예상보다 많은 조직을 짚고, 승인이 필요한 일을 정리했습니다.</p>
 <div class="conn loading" id="conn" aria-live="polite"><span id="connText"><b>불러오는 중…</b> Google Sheets 수업용 시트</span></div></div>
 <div class="stats"><div><small>분석 인원</small><b id="stN">…</b></div><div><small>이직자</small><b id="stK">…</b></div><div><small>전체 이직 비율</small><b id="stR">…</b></div></div></div>
 <div id="state" class="state"><div class="bar-wait keep-motion" aria-hidden="true"></div><h2>수업용 시트를 불러오고 있습니다</h2><p>브라우저가 Google Sheets의 CSV를 직접 받아 계산합니다. 페이지에 저장해 둔 데이터는 없습니다.</p></div>
 <div id="content" hidden>
+<section class="box orgs"><div class="top"><div><h2>조직별로 보면</h2><p class="note">예상 이직은 조직의 직급별 인원에 전사 같은 직급의 이직 비율을 곱해 더한 값입니다. 직급 구성이 다른 조직을 같은 잣대로 비교합니다.</p></div></div><div class="wide" id="orgs"></div></section>
+<div class="top why"><div><h2>왜 직급 구성을 감안했나</h2><p class="note">무엇으로 재느냐에 따라 1위가 달라집니다. 카드를 누르면 아래 직무 순위가 바뀝니다.</p></div></div>
 <div class="cards" id="cards"></div>
 <div class="grid">
-<section class="box"><div class="top"><div><h2 id="rankTitle"></h2><p class="note">질문을 바꾸면 행이 새 순위로 옮겨 갑니다. 직무를 누르면 오른쪽 상세가 바뀝니다.</p></div><button type="button" class="btn" onclick="resetAll()">처음으로</button></div>
+<section class="box"><div class="top"><div><h2 id="rankTitle"></h2><p class="note">위 카드에서 기준을 바꾸면 행이 새 순위로 옮겨 갑니다. 직무를 누르면 오른쪽 상세가 바뀝니다.</p></div><button type="button" class="btn" onclick="resetAll()">처음으로</button></div>
 <div id="ranks"></div><div id="interpret" class="rankinfo"></div>
 </section>
-<section class="box"><div class="flex"><h2 class="detailTitle" id="selected" translate="no"></h2><button type="button" class="btn" id="clear" onclick="pick(null)">선택 해제</button></div>
+<section class="box"><div class="flex"><h2 class="detailTitle" id="selected"></h2><button type="button" class="btn" id="clear" onclick="pick(null)">선택 해제</button></div>
 <div id="facts" class="info" aria-live="polite"></div>
 <div class="section"><div class="flex"><h3>사람으로 보면</h3><span class="note">점 하나가 직원 한 명</span></div><div id="units" class="units" role="img"></div><div id="ulegend" class="ulegend"></div></div>
 <div class="section"><div class="flex"><h3>어느 직급에서 차이가 큰가?</h3><span class="note">직급을 가리키면 아래 표와 함께 표시됩니다.</span></div><div id="grades"></div></div>
 <div class="section"><div class="flex"><h3>같은 직급에서 야근 여부에 따라 다른가?</h3></div><div id="heat"></div><p class="hint">셀은 이직 비율과 이직자 수 / 분석 인원입니다. 20명 미만 집단은 †를 붙이고 테두리만 그립니다. 차이는 반올림 전 비율로 계산합니다.</p></div>
+<div class="section"><div class="flex"><h3>인사팀 확인 사항</h3><span class="note">선택한 직무 기준</span></div><p id="action" class="check-note" aria-live="polite"></p></div>
 </section></div>
-<aside class="decision"><h2>인사팀 회의 안건</h2><p id="action" aria-live="polite"></p></aside>
+<aside class="decision"><h2>경영진께 요청드릴 사항</h2><div id="ask"></div></aside>
 </div>
 <noscript><div class="state"><h2>JavaScript가 필요합니다</h2><p>이 대시보드는 브라우저에서 Google Sheets 데이터를 불러와 계산합니다.</p></div></noscript>
 </section>
@@ -274,7 +288,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--text-sm);line-he
 /* ---------- 데이터 연결: 수업용 Google Sheets를 매번 브라우저에서 직접 불러온다 ---------- */
 const SHEET_ID='1ezVX8CuAOnp07PdeSxoLL6-GeNhf0EbjrXgXw3nn7bY', GID='0';
 const SHEET_URL='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&gid='+GID;
-const COLS={id:'직원ID',k:'이직',job:'직무',grade:'직급',ot:'야근여부',tenure:'근속년수(회사)'};
+const COLS={id:'직원ID',k:'이직',job:'직무',dept:'부서',grade:'직급',ot:'야근여부',tenure:'근속년수(회사)'};
+// 경영진이 읽기 쉽게 한글 이름을 앞에 붙인다. 'Sales Executive'가 임원(executive)으로 읽히지 않게 하려는 목적도 있다.
+const JOB_KO={'Sales Executive':'영업 담당','Sales Representative':'영업 사원','Laboratory Technician':'실험 기술직','Research Scientist':'연구원','Manufacturing Director':'제조 관리자','Healthcare Representative':'헬스케어 영업','Manager':'관리자','Research Director':'연구 책임자','Human Resources':'인사 담당'};
+const DEPT_KO={'Sales':'영업','Research & Development':'연구개발','Human Resources':'인사'};
 const SMALL=20;
 
 const ids=x=>document.getElementById(x);
@@ -289,8 +306,12 @@ const portion=v=>sum(v,x=>x.k)/v.length;
 const pct=x=>Number.isFinite(x)?(100*x).toFixed(1)+'%':'없음';
 const fmt=(x,p=1)=>!Number.isFinite(x)?'없음':(Math.abs(x)<.5*10**(-p)?'':x>0?'+':'−')+Math.abs(x).toFixed(p);
 const num=x=>x.toLocaleString('en-US');
+const jobT=j=>JOB_KO[j]?JOB_KO[j]+'('+j+')':j;
+const jobH=j=>JOB_KO[j]?esc(JOB_KO[j])+' <small class="en" translate="no">'+esc(j)+'</small>':'<span translate="no">'+esc(j)+'</span>';
+const deptT=d=>DEPT_KO[d]||d;
+const vsExp=s=>!Number.isFinite(s.oe)?'없음':Math.abs(s.oe-1)<.005?'예상과 같음':'예상보다 '+Math.round(Math.abs(s.oe-1)*100)+'% '+(s.oe>1?'많음':'적음');
 
-let rows=[],base={},base2={},summary=[],meta=null,loaded=false,busy=false;
+let rows=[],base={},base2={},summary=[],depts=[],meta=null,loaded=false,busy=false;
 let mode=2,sel=null;
 
 function parseCSV(t){
@@ -324,10 +345,10 @@ async function load(){
   const body=table.slice(1).filter(r=>r.some(c=>c.trim()!==''));
   const seen=new Set(),people=[];let dup=0,bad=0;
   for(const r of body){
-   const id=(r[idx.id]||'').trim(),k=Number(r[idx.k]),job=(r[idx.job]||'').trim(),grade=(r[idx.grade]||'').trim(),ot=(r[idx.ot]||'').trim(),ten=Number(r[idx.tenure]);
+   const id=(r[idx.id]||'').trim(),k=Number(r[idx.k]),job=(r[idx.job]||'').trim(),dept=(r[idx.dept]||'').trim(),grade=(r[idx.grade]||'').trim(),ot=(r[idx.ot]||'').trim(),ten=Number(r[idx.tenure]);
    if(seen.has(id)){dup++;continue}
-   if(!id||!(k===0||k===1)||!job||!grade||!(ot==='Yes'||ot==='No')||!Number.isFinite(ten)){bad++;continue}
-   seen.add(id);people.push({id,job,grade,ot,stage:stageOf(ten),k});
+   if(!id||!(k===0||k===1)||!job||!dept||!grade||!(ot==='Yes'||ot==='No')||!Number.isFinite(ten)){bad++;continue}
+   seen.add(id);people.push({id,job,dept,grade,ot,stage:stageOf(ten),k});
   }
   if(!people.length)throw new Error('분석할 수 있는 행이 없습니다.');
   rows=people;
@@ -361,13 +382,14 @@ function compute(){
  const groups={};for(const r of rows)(groups[r.grade+'|'+r.stage]??=[]).push(r);
  base2=Object.fromEntries(Object.entries(groups).map(([key,v])=>[key,portion(v)]));
  summary=unique(rows,'job').map(j=>({job:j,...stats(rows.filter(x=>x.job===j))}));
+ depts=unique(rows,'dept').map(d=>({dept:d,...stats(rows.filter(x=>x.dept===d))})).sort((a,b)=>b.gap-a.gap);
 }
 const modes=['rate','k','gap'];
-const labels=['이직 비율','이직자 수','직급 기준 대비 차이'];
-const titles=['이직 비율이 높은 직무','이직자가 많은 직무','직급 기준보다 이직자가 많은 직무'];
+const labels=['이직 비율','이직자 수','직급 감안 예상 대비'];
+const titles=['이직 비율이 높은 직무','이직자가 많은 직무','예상보다 이직자가 많은 직무'];
 const ranking=m=>[...summary].sort((a,b)=>b[modes[m]]-a[modes[m]]||b.k-a.k);
 const metric=(s,m)=>m===0?pct(s.rate):m===1?s.k+'명':fmt(s.gap)+'명';
-const caption=(s,m)=>m<2?num(s.n)+'명 중 '+s.k+'명 이직':'실제 '+s.k+'명, 직급 기준 '+s.b.toFixed(1)+'명';
+const caption=(s,m)=>m<2?num(s.n)+'명 중 '+s.k+'명 이직':'실제 '+s.k+'명, 예상 '+s.b.toFixed(1)+'명';
 function gradeList(v){return unique(v,'grade').map(g=>{const set=v.filter(x=>x.grade===g);return {g,...stats(set),yes:stats(set.filter(x=>x.ot==='Yes')),no:stats(set.filter(x=>x.ot==='No'))}})}
 
 /* ---------- 화면 ---------- */
@@ -392,13 +414,24 @@ function resetAll(){change(2)}
 function renderAll(){
  const all=stats(rows);
  ids('stN').innerHTML=num(all.n)+'<em>명</em>';ids('stK').innerHTML=num(all.k)+'<em>명</em>';ids('stR').textContent=pct(all.rate);
+ const d0=depts[0],tot=stats(rows);
+ if(d0&&d0.gap>=.5){
+  ids('headline').textContent=deptT(d0.dept)+' 조직 이직, 직급 구성을 감안해도 예상보다 '+Math.round(d0.gap)+'명 많습니다';
+  ids('lede').textContent=deptT(d0.dept)+' 조직은 전사 인원의 '+pct(d0.n/tot.n)+'인데 이직자의 '+pct(d0.k/tot.k)+'를 차지합니다. '+deptT(d0.dept)+' 조직 진단과 업무량 점검을 제안드립니다.';
+ }else{
+  ids('headline').textContent='직급 구성을 감안하면 조직 간 이직 차이가 크지 않습니다';
+  ids('lede').textContent='예상보다 이직이 뚜렷하게 많은 조직은 없습니다. 아래 직무별 순위에서 예외가 있는지 확인합니다.';
+ }
+ ids('orgs').innerHTML='<table><thead><tr><th>조직</th><th class="num">인원 비중</th><th class="num">이직자 비중</th><th class="num">이직 비율</th><th class="num">실제 이직</th><th class="num">예상 이직</th><th class="num">예상 대비</th></tr></thead><tbody>'+
+  depts.map((d,i)=>'<tr'+(i===0&&d.gap>=.5?' class="hl"':'')+'><td>'+esc(deptT(d.dept))+(DEPT_KO[d.dept]?' <small class="en" translate="no">'+esc(d.dept)+'</small>':'')+'</td><td class="num">'+pct(d.n/tot.n)+'</td><td class="num">'+pct(d.k/tot.k)+'</td><td class="num">'+pct(d.rate)+'</td><td class="num">'+d.k+'명</td><td class="num">'+d.b.toFixed(1)+'명</td><td class="num"><b>'+fmt(d.gap)+'명</b></td></tr>').join('')+'</tbody></table>';
+ ids('ask').innerHTML=askText();
  const skipped=meta.dup+meta.bad;
  ids('connText').innerHTML='<b>Google Sheets에서 불러옴.</b> 시트 '+num(meta.total)+'행 중 '+num(meta.used)+'명을 분석했습니다'+(skipped?'(중복 '+meta.dup+'행, 형식 오류 '+meta.bad+'행 제외)':'')+'. '+meta.at.toLocaleTimeString('ko-KR')+', '+meta.ms+'ms. <button type="button" onclick="load()">새로고침</button>';
  draw();renderNotes();
 }
 
 function draw(){
- ids('cards').innerHTML=modes.map((_,i)=>{const w=ranking(i)[0];return '<button class="card '+(mode===i?'active':'')+'" aria-pressed="'+(mode===i)+'" data-mode="'+i+'"><small>질문 '+(i+1)+'. '+labels[i]+' 1위</small><span class="flex"><b translate="no">'+esc(w.job)+'</b><em>'+metric(w,i)+'</em></span><span class="note">'+caption(w,i)+'</span></button>'}).join('');
+ ids('cards').innerHTML=modes.map((_,i)=>{const w=ranking(i)[0];return '<button class="card '+(mode===i?'active':'')+'" aria-pressed="'+(mode===i)+'" data-mode="'+i+'"><small>기준 '+(i+1)+'. '+labels[i]+' 1위</small><span class="flex"><b>'+jobH(w.job)+'</b><em>'+metric(w,i)+'</em></span><span class="note">'+caption(w,i)+'</span></button>'}).join('');
  ids('cards').querySelectorAll('.card').forEach(b=>b.onclick=()=>change(+b.dataset.mode));
  ids('rankTitle').textContent=titles[mode];
 
@@ -408,10 +441,10 @@ function draw(){
  const bar=(l,w)=>'translateX('+l+'%) scaleX('+(w/100)+')';
  const animate=!still.matches,list=ranking(mode),val=s=>s[modes[mode]];
  const limit=Math.max(...list.map(s=>Math.abs(val(s))))*1.08||1;
- ids('ranks').innerHTML='<div class="rankHead"><span>#</span><span>직무</span><span>'+(mode===2?'기준 미만　│　기준 초과':labels[mode])+'</span><span>'+(mode===0?'비율':mode===1?'인원':'차이')+'</span></div>'+list.map((s,i)=>{
+ ids('ranks').innerHTML='<div class="rankHead"><span>#</span><span>직무</span><span>'+(mode===2?'예상보다 적음　│　예상보다 많음':labels[mode])+'</span><span>'+(mode===0?'비율':mode===1?'인원':'차이')+'</span></div>'+list.map((s,i)=>{
   const v=val(s),w=Math.abs(v)/limit*(mode===2?50:100),l=mode===2?(v<0?50-w:50):0;
   const to=bar(l,w),p=prev[s.job],from=animate?(p?p.tf:bar(mode===2?50:0,0)):to;
-  return '<button type="button" class="r '+(sel===s.job?'sel':'')+'" data-job="'+esc(s.job)+'" data-tf="'+to+'" aria-pressed="'+(sel===s.job)+'" title="'+esc(s.job)+': '+s.k+' / '+s.n+'명, '+pct(s.rate)+', 직급 기준 '+s.b.toFixed(2)+'명, 차이 '+fmt(s.gap,2)+'명, 실제/기준 '+s.oe.toFixed(2)+'배"><span class="ord">'+(i+1)+'</span><span class="name" translate="no">'+esc(s.job)+'</span><span class="track">'+(mode===2?'<span class="axis"></span>':'')+'<i class="'+(v<0?'neg':'')+'" style="transform:'+from+'"></i></span><b>'+metric(s,mode)+'</b></button>';
+  return '<button type="button" class="r '+(sel===s.job?'sel':'')+'" data-job="'+esc(s.job)+'" data-tf="'+to+'" aria-pressed="'+(sel===s.job)+'" title="'+esc(jobT(s.job))+': '+s.k+' / '+s.n+'명, '+pct(s.rate)+', 예상 '+s.b.toFixed(2)+'명, 차이 '+fmt(s.gap,2)+'명, '+vsExp(s)+'"><span class="ord">'+(i+1)+'</span><span class="name">'+jobH(s.job)+'</span><span class="track">'+(mode===2?'<span class="axis"></span>':'')+'<i class="'+(v<0?'neg':'')+'" style="transform:'+from+'"></i></span><b>'+metric(s,mode)+'</b></button>';
  }).join('');
  const els=[...ids('ranks').querySelectorAll('.r')];
  els.forEach(el=>el.onclick=()=>pick(el.dataset.job===sel?null:el.dataset.job));
@@ -429,7 +462,7 @@ function draw(){
  ids('interpret').innerHTML=[
   '직무별 이직자 수를 해당 직무의 전체 인원으로 나눕니다. 인원이 적은 직무는 몇 명의 이직으로도 비율이 크게 달라집니다.',
   '이직자 수는 업무 공백과 충원 부담을 검토할 때 유용합니다. 실제 충원 수요는 직무별 정원과 사업계획을 함께 확인해야 합니다.',
-  '<div class="legend"><span><i class="key"></i>전사 동일 직급 기준 초과</span><span><i class="key grey"></i>기준 미만</span></div><p style="margin-top:6px">직급별 인원에 전사 동일 직급의 이직 비율을 곱해 더한 값(직급 기준)을 실제 이직자 수에서 뺍니다. 직급 구성이 다른 직무를 같은 잣대로 비교하기 위한 면담 순서 참고치입니다.</p>'
+  '<div class="legend"><span><i class="key"></i>예상보다 많음</span><span><i class="key grey"></i>예상보다 적음</span></div><p style="margin-top:6px">직급별 인원에 전사 같은 직급의 이직 비율을 곱해 더한 값(예상 이직)을 실제 이직자 수에서 뺍니다. 직급 구성이 다른 직무를 같은 잣대로 비교하기 위한 값입니다.</p>'
  ][mode];
  detail();
 }
@@ -448,8 +481,8 @@ function units(s,name){
   html+=c?'<i class="'+c+'"></i>':'<i></i>';
  }
  const box=ids('units');box.className='units'+(s.n>420?' xs':'');box.innerHTML=html;
- box.setAttribute('aria-label',name+' '+s.n+'명 중 직급 기준 이직 약 '+e+'명, 실제 이직 '+s.k+'명');
- ids('ulegend').innerHTML='<span><i class="in"></i>직급 기준 안의 이직 <b>'+both+'명</b></span>'+(over?'<span><i class="over"></i>기준을 넘은 이직 <b>'+over+'명</b></span>':'')+(under?'<span><i class="miss"></i>기준보다 적게 이직 <b>'+under+'명</b></span>':'')+'<span><i class="rest"></i>재직 '+num(s.n-s.k)+'명</span>';
+ box.setAttribute('aria-label',name+' '+s.n+'명 중 예상 이직 약 '+e+'명, 실제 이직 '+s.k+'명');
+ ids('ulegend').innerHTML='<span><i class="in"></i>예상 범위의 이직 <b>'+both+'명</b></span>'+(over?'<span><i class="over"></i>예상을 넘은 이직 <b>'+over+'명</b></span>':'')+(under?'<span><i class="miss"></i>예상보다 적은 이직 <b>'+under+'명</b></span>':'')+'<span><i class="rest"></i>재직 '+num(s.n-s.k)+'명</span>';
 }
 const follow={
  'Sales Executive':'영업 리더와 함께 담당 고객 수, 목표 배분, 마감 직전 추가 업무를 점검하세요.',
@@ -460,39 +493,58 @@ const follow={
 };
 function actionText(v,s,gl){
  const top=ranking(2)[0];
- if(!sel)return '<b>전사 수치입니다.</b> 직급 기준과의 차이는 전사를 합하면 0명이 됩니다. 직급 구성을 반영했을 때 이직자가 기준을 가장 많이 넘은 직무는 '+esc(top.job)+'('+fmt(top.gap)+'명)입니다. 한 직무를 선택해 같은 직급 안에서 야근 여부에 따른 차이를 살펴보세요.';
+ if(!sel)return '<b>전사 수치입니다.</b> 예상과의 차이는 전사를 합하면 0명이 됩니다. 직급 구성을 반영했을 때 예상을 가장 많이 넘은 직무는 '+esc(jobT(top.job))+'('+fmt(top.gap)+'명)입니다. 한 직무를 선택하면 같은 직급 안에서 야근 여부에 따른 차이를 볼 수 있습니다.';
  const solid=gl.filter(a=>a.n>=SMALL),pool=solid.length?solid:gl;
  const out=[],otLine=a=>a.yes.n&&a.no.n?a.g+'의 야근 집단은 '+pct(a.yes.rate)+'('+a.yes.k+'/'+a.yes.n+(a.yes.n<SMALL?'†':'')+'), 비야근 집단은 '+pct(a.no.rate)+'('+a.no.k+'/'+a.no.n+(a.no.n<SMALL?'†':'')+')입니다.':'';
  if(s.gap>=.5){
   const f=[...pool].sort((a,b)=>b.gap-a.gap)[0];
-  out.push('<b>'+f.g+' 구간부터 확인합니다.</b> 이 직무는 직급 기준보다 이직자가 '+s.gap.toFixed(1)+'명 많고(실제/기준 '+s.oe.toFixed(2)+'배), 그중 '+f.g+'에서 '+fmt(f.gap)+'명 차이가 납니다. '+otLine(f));
+  out.push('<b>'+f.g+' 구간부터 확인합니다.</b> 이 직무는 예상보다 이직자가 '+s.gap.toFixed(1)+'명 많고('+vsExp(s)+'), 그중 '+f.g+'에서 '+fmt(f.gap)+'명 차이가 납니다. '+otLine(f));
  }else{
-  out.push('<b>직무 전체로는 직급 기준'+(s.gap<=-.5?'보다 이직자가 '+Math.abs(s.gap).toFixed(1)+'명 적습니다.':'과 비슷합니다.')+'</b>');
+  out.push('<b>직무 전체로는 '+(s.gap<=-.5?'예상보다 이직자가 '+Math.abs(s.gap).toFixed(1)+'명 적습니다.':'예상과 비슷합니다.')+'</b>');
   const hot=gl.flatMap(a=>[{g:a.g,t:'야근',...a.yes},{g:a.g,t:'비야근',...a.no}]).filter(c=>c.n>=SMALL).sort((a,b)=>b.rate-a.rate)[0];
   if(hot&&hot.rate>=s.rate*1.5)out.push('다만 '+hot.g+' '+hot.t+' 집단은 '+hot.n+'명 중 '+hot.k+'명('+pct(hot.rate)+')이 이직해 직무 평균 '+pct(s.rate)+'보다 높습니다.');
  }
  const st=unique(v,'stage').map(g=>({g,...stats(v.filter(x=>x.stage===g))})).filter(a=>a.n>=SMALL).sort((a,b)=>b.rate-a.rate)[0];
  if(st&&st.rate>=s.rate*1.3)out.push('근속 '+st.g+' 구간은 '+st.n+'명 중 '+st.k+'명('+pct(st.rate)+')이 이직했습니다.');
  if(gl.some(a=>a.n<SMALL))out.push('† 표시 직급은 20명 미만이라 비율 비교에 주의합니다.');
- out.push(follow[sel]||'직급 기준보다 이직자가 적더라도 대체가 어려운 업무가 있는지, 인수인계 계획이 마련되어 있는지 확인하세요.');
+ out.push(follow[sel]||'예상보다 이직자가 적더라도 대체가 어려운 업무가 있는지, 인수인계 계획이 마련되어 있는지 확인하세요.');
  return out.join(' ');
+}
+const deptAsk={
+ 'Sales':'담당 고객 수, 목표 배분, 마감기 추가 업무와 야근 실태',
+ 'Research & Development':'프로젝트별 업무 집중, 인수인계, 숙련자 지원 실태',
+ 'Human Resources':'업무 범위와 인력 운영 실태'
+};
+function askText(){
+ const d=depts[0];
+ if(!d||d.gap<.5)return '<p>직급 구성을 감안하면 예상보다 이직이 뚜렷하게 많은 조직이 없습니다. 현 수준을 유지하며 다음 분기에 같은 지표로 다시 보고드리겠습니다.</p>';
+ const inDept=summary.map(s=>({...s,...stats(rows.filter(x=>x.job===s.job&&x.dept===d.dept))})).filter(s=>s.n).sort((a,b)=>b.gap-a.gap);
+ const j=inDept[0],gl=gradeList(rows.filter(x=>x.job===j.job&&x.dept===d.dept)),pool=gl.filter(a=>a.n>=SMALL),f=[...(pool.length?pool:gl)].sort((a,b)=>b.gap-a.gap)[0];
+ const nxt=inDept.find((s,i)=>i>0&&s.gap>=.5);
+ const ot=f.yes.n&&f.no.n?' '+f.g+'에서 야근하는 사람의 이직 비율은 '+pct(f.yes.rate)+', 야근하지 않는 사람은 '+pct(f.no.rate)+'입니다.':'';
+ const D=deptT(d.dept);
+ return '<p><b>근거.</b> '+D+' 조직은 예상보다 '+d.gap.toFixed(1)+'명 많이 떠났고('+vsExp(d)+'), 그중 '+esc(jobT(j.job))+'이 '+fmt(j.gap)+'명입니다. 차이는 '+f.g+'에서 가장 큽니다('+fmt(f.gap)+'명).'+ot+'</p>'+
+  '<ol><li><b>'+D+' 조직 심층 진단 착수 승인.</b> '+esc(jobT(j.job))+' '+f.g+'부터 면담을 시작하고'+(nxt?', 이어서 '+esc(jobT(nxt.job))+'까지 넓힙니다.':' 조직 전체로 넓힙니다.')+'</li>'+
+  '<li><b>'+D+' 리더와 업무량 공동 점검.</b> '+(deptAsk[d.dept]||'업무 배분과 야근 실태')+'를 함께 확인합니다.</li>'+
+  '<li><b>다음 분기 재보고.</b> 같은 지표(직급 감안 예상 대비)로 변화를 다시 보고드립니다.</li></ol>'+
+  '<span class="muted">야근과 이직은 함께 나타날 뿐 원인으로 단정할 수 없어, 점검 결과를 보고 대책을 정하겠습니다. 이 데이터에는 채용·교육 비용 정보가 없어 금액으로 환산하지 않았습니다.</span>';
 }
 function detail(){
  const v=sel?rows.filter(x=>x.job===sel):rows,s=stats(v),gl=gradeList(v);
- ids('selected').textContent=sel||'전체 직무';ids('clear').hidden=!sel;
- ids('facts').innerHTML='<span>이직 <b>'+s.k+' / '+num(s.n)+'명</b></span><span>비율 <b>'+pct(s.rate)+'</b></span><span>직급 기준 <b>'+s.b.toFixed(1)+'명</b></span><span>차이 <b>'+fmt(s.gap)+'명</b></span><span>실제/기준 <b>'+s.oe.toFixed(2)+'배</b></span>';
- units(s,sel||'전체 직무');
- ids('grades').innerHTML='<div class="ghead"><span>직급</span><span>이직 / 인원</span><span>이직 비율</span><span>전사 동급</span><span>인원 차이</span></div>'+gl.map(a=>'<div class="grow" tabindex="0" data-grade="'+esc(a.g)+'" title="전사 '+esc(a.g)+' 비율을 적용한 기준 인원 '+a.b.toFixed(2)+'명"><b>'+esc(a.g)+'</b><span>'+a.k+' / '+a.n+'</span><span class="rate"><i style="width:'+a.rate*100+'%"></i>'+pct(a.rate)+(a.n<SMALL?'†':'')+'</span><span>'+pct(base[a.g])+'</span><span class="diff '+(a.gap<0?'n':'')+'">'+fmt(a.gap)+'명</span></div>').join('');
+ ids('selected').innerHTML=sel?jobH(sel):'전체 직무';ids('clear').hidden=!sel;
+ ids('facts').innerHTML='<span>이직 <b>'+s.k+' / '+num(s.n)+'명</b></span><span>비율 <b>'+pct(s.rate)+'</b></span><span>예상 <b>'+s.b.toFixed(1)+'명</b></span><span>차이 <b>'+fmt(s.gap)+'명</b></span><span>예상 대비 <b>'+vsExp(s).replace('예상보다 ','')+'</b></span>';
+ units(s,sel?jobT(sel):'전체 직무');
+ ids('grades').innerHTML='<div class="ghead"><span>직급</span><span>이직 / 인원</span><span>이직 비율</span><span>전사 동급</span><span>예상 대비</span></div>'+gl.map(a=>'<div class="grow" tabindex="0" data-grade="'+esc(a.g)+'" title="전사 '+esc(a.g)+' 비율을 적용한 예상 이직 '+a.b.toFixed(2)+'명"><b>'+esc(a.g)+'</b><span>'+a.k+' / '+a.n+'</span><span class="rate"><i style="width:'+a.rate*100+'%"></i>'+pct(a.rate)+(a.n<SMALL?'†':'')+'</span><span>'+pct(base[a.g])+'</span><span class="diff '+(a.gap<0?'n':'')+'">'+fmt(a.gap)+'명</span></div>').join('');
  ids('heat').innerHTML='<div class="hhead"><span>직급</span><span>야근 없음</span><span>야근 있음</span><span>있음 − 없음</span></div>'+gl.map(a=>'<div class="hrow" tabindex="0" data-grade="'+esc(a.g)+'"><b>'+esc(a.g)+'</b>'+cell(a.no)+cell(a.yes)+'<span class="delta">'+(a.yes.n&&a.no.n?fmt(100*(a.yes.rate-a.no.rate))+'%p'+(Math.min(a.yes.n,a.no.n)<SMALL?'†':''):'<span class="none">해당 없음</span>')+'</span></div>').join('');
  document.querySelectorAll('[data-grade]').forEach(el=>{el.onmouseenter=el.onfocus=()=>light(el.dataset.grade);el.onmouseleave=el.onblur=()=>light(null)});
- ids('action').innerHTML=actionText(v,s,gl)+' <span class="muted">야근과 이직의 연관성만으로 원인을 단정할 수 없습니다.</span>';
+ ids('action').innerHTML=actionText(v,s,gl)+' 야근과 이직의 연관성만으로 원인을 단정할 수 없습니다.';
 }
 
 /* ---------- 근거와 방법: 이것도 전부 불러온 데이터로 계산 ---------- */
 function renderNotes(){
  const r=[0,1,2].map(m=>ranking(m)[0]),top=r[2],all=stats(rows);
  const next=['초기 정착 과정과 목표 부여 방식','결원 규모, 충원 소요 기간과 대체 가능성','차이가 큰 직급의 업무 배분과 야근 경위'];
- const why=[s=>s.k+' / '+s.n+'명, '+pct(s.rate),s=>s.k+' / '+s.n+'명, '+pct(s.rate),s=>'실제 '+s.k+'명, 직급 기준 약 '+Math.round(s.b)+'명'];
+ const why=[s=>s.k+' / '+s.n+'명, '+pct(s.rate),s=>s.k+' / '+s.n+'명, '+pct(s.rate),s=>'실제 '+s.k+'명, 예상 약 '+Math.round(s.b)+'명'];
  const q=['어디에서 이직 비율이 높은가?','어디에서 인력 공백이 큰가?','직급 구성을 감안해도 이직이 많은 곳은?'];
  const tv=rows.filter(x=>x.job===top.job),tg=gradeList(tv);
  const byOE=[...summary].sort((a,b)=>b.oe-a.oe),by2=[...summary].sort((a,b)=>b.gap2-a.gap2);
@@ -507,38 +559,39 @@ function renderNotes(){
  const checks=[adj('직급',x=>x.grade),adj('직급 + 야근',x=>x.grade+'|'+x.ot),adj('직급 + 야근 + 근속',x=>x.grade+'|'+x.ot+'|'+x.stage)];
  const share=v=>v.filter(x=>x.ot==='Yes').length/v.length;
  ids('notesBody').innerHTML=
- '<article class="paper"><h2>세 질문, 세 개의 1위</h2>'+
- '<p>같은 데이터도 무엇을 묻느냐에 따라 1순위가 달라집니다. 면담 순서는 직급 구성을 감안한 세 번째 질문을 기준으로 정합니다.</p>'+
+ '<article class="paper"><h2>세 가지 기준, 세 개의 1위</h2>'+
+ '<p>같은 데이터도 무엇으로 재느냐에 따라 1위가 달라집니다. 이 보고는 직급 구성을 감안한 세 번째 기준으로 판단했습니다.</p>'+
  '<div class="wide"><table><thead><tr><th>회의에서 묻는 질문</th><th>1순위 직무</th><th>근거</th><th>면담에서 확인할 것</th></tr></thead><tbody>'+
- r.map((s,i)=>'<tr'+(i===2?' class="hl"':'')+'><td>'+q[i]+'</td><td>'+esc(s.job)+'</td><td>'+why[i](s)+'</td><td>'+next[i]+'</td></tr>').join('')+'</tbody></table></div>'+
+ r.map((s,i)=>'<tr'+(i===2?' class="hl"':'')+'><td>'+q[i]+'</td><td>'+esc(jobT(s.job))+'</td><td>'+why[i](s)+'</td><td>'+next[i]+'</td></tr>').join('')+'</tbody></table></div>'+
  '</article>'+
 
  '<article class="paper"><h2>데이터 연결 방식: 하드코딩 없이 매번 시트에서</h2>'+
- '<div class="flow"><div><b>① Google Sheets</b>교수자가 공유한 수업용 시트(링크 열람 가능)</div><div><b>② gviz CSV 엔드포인트</b>브라우저가 <code>fetch()</code>로 직접 요청합니다. 응답에 CORS 허용 헤더가 있어 서버가 필요 없습니다.</div><div><b>③ 파싱·검증</b>열 이름으로 필요한 6개 열을 찾고, 직원ID 중복과 값 형식을 검사합니다.</div><div><b>④ 브라우저에서 집계</b>KPI, 순위, 막대 길이, 회의 안건 문구, 이 노트의 표까지 모두 계산합니다.</div></div>'+
+ '<div class="flow"><div><b>① Google Sheets</b>교수자가 공유한 수업용 시트(링크 열람 가능)</div><div><b>② gviz CSV 엔드포인트</b>브라우저가 <code>fetch()</code>로 직접 요청합니다. 응답에 CORS 허용 헤더가 있어 서버가 필요 없습니다.</div><div><b>③ 파싱·검증</b>열 이름으로 필요한 '+Object.keys(COLS).length+'개 열을 찾고, 직원ID 중복과 값 형식을 검사합니다.</div><div><b>④ 브라우저에서 집계</b>제목, 조직별 표, 순위, 막대 길이, 요청 사항 문구, 이 탭의 표까지 모두 계산합니다.</div></div>'+
  '<pre>const URL = "https://docs.google.com/spreadsheets/d/&lt;시트ID&gt;/gviz/tq?tqx=out:csv&amp;gid=0";\nconst csv = await (await fetch(URL, { cache: "no-store" })).text();</pre>'+
  '<div class="wide"><table><tbody>'+
  '<tr><td>마지막으로 불러온 시각</td><td>'+meta.at.toLocaleString('ko-KR')+', 응답 '+meta.ms+'ms</td></tr>'+
  '<tr><td>시트 행 / 분석 인원</td><td>'+num(meta.total)+'행 / '+num(meta.used)+'명 (중복 ID '+meta.dup+'행, 형식 오류 '+meta.bad+'행 제외)</td></tr>'+
- '<tr><td>사용한 열</td><td>'+Object.values(COLS).join(', ')+' (시트 전체 '+meta.cols+'개 열 중 6개). 나이·성별 등은 사용하지 않습니다.</td></tr>'+
+ '<tr><td>사용한 열</td><td>'+Object.values(COLS).join(', ')+' (시트 전체 '+meta.cols+'개 열 중 '+Object.keys(COLS).length+'개). 나이·성별 등은 사용하지 않습니다.</td></tr>'+
  '<tr><td>바뀌면?</td><td>시트 값이 바뀌면 상단 ‘새로고침’ 또는 페이지를 다시 열 때 숫자, 순위와 문구가 함께 바뀝니다. 실패하면 예비 데이터 대신 오류와 ‘다시 시도’를 보여줍니다.</td></tr>'+
  '</tbody></table></div></article>'+
 
- '<article class="paper"><h2>직급 기준 인원은 이렇게 계산합니다</h2>'+
- '<p>전사 직급별 이직 비율은 '+g+'로 직급마다 크게 다릅니다. G1이 많은 직무와 G2가 많은 직무에 똑같이 전사 '+pct(all.rate)+'를 적용하면 직무 특성과 직급 구성이 섞입니다. 그래서 <b>직무 안의 직급별 인원 × 전사 동일 직급 이직 비율</b>을 더해 직급 기준 인원을 만들고 실제 이직자와 비교합니다(간접 표준화).</p>'+
- '<div class="wide"><table><thead><tr><th>'+esc(top.job)+'</th><th class="num">직무 내 인원</th><th class="num">전사 동급 이직 비율</th><th class="num">직급 기준 인원</th><th class="num">실제 이직자</th><th class="num">실제 − 기준</th></tr></thead><tbody>'+
+ '<article class="paper"><h2>예상 이직은 이렇게 계산합니다</h2>'+
+ '<p>전사 직급별 이직 비율은 '+g+'로 직급마다 크게 다릅니다. G1이 많은 직무와 G2가 많은 직무에 똑같이 전사 '+pct(all.rate)+'를 적용하면 직무 특성과 직급 구성이 섞입니다. 그래서 <b>직무 안의 직급별 인원 × 전사 동일 직급 이직 비율</b>을 더해 예상 이직을 만들고 실제 이직자와 비교합니다(통계 용어로 간접 표준화).</p>'+
+ '<div class="wide"><table><thead><tr><th>'+esc(jobT(top.job))+'</th><th class="num">직무 내 인원</th><th class="num">전사 동급 이직 비율</th><th class="num">예상 이직</th><th class="num">실제 이직자</th><th class="num">실제 − 예상</th></tr></thead><tbody>'+
  tg.map(a=>'<tr><td>'+esc(a.g)+'</td><td class="num">'+a.n+'명</td><td class="num">'+pct(base[a.g])+'</td><td class="num">'+a.b.toFixed(2)+'명</td><td class="num">'+a.k+'명</td><td class="num">'+fmt(a.gap,2)+'명</td></tr>').join('')+
  '<tr class="hl"><td>합계</td><td class="num">'+top.n+'명</td><td class="num">직급 구성 반영 '+pct(top.b/top.n)+'</td><td class="num">'+top.b.toFixed(2)+'명</td><td class="num">'+top.k+'명</td><td class="num"><b>'+fmt(top.gap,2)+'명</b></td></tr></tbody></table></div>'+
- '<p class="aside"><b>해석 범위</b>　차이 '+fmt(top.gap)+'명은 직급별 전사 비율을 적용한 비교값과의 차이입니다. 막을 수 있었던 이직자 수나 비용으로 환산할 근거는 없습니다.</p></article>'+
+ '<p class="aside"><b>해석 범위</b>　차이 '+fmt(top.gap)+'명은 직급별 전사 비율을 적용한 예상값과의 차이입니다. 막을 수 있었던 이직자 수나 비용으로 환산할 근거는 없습니다.</p></article>'+
 
  '<article class="paper"><h2>자주 나올 질문</h2>'+
- '<div class="qa"><h3>Q. 인원 차이는 인원이 많은 직무가 유리한 지표 아닌가요?</h3><p>맞습니다. 그래서 규모와 무관한 <b>실제/기준 비율</b>도 함께 봅니다. 이 비율로 보면 1위는 '+esc(byOE[0].job)+'('+byOE[0].oe.toFixed(2)+'배)'+(byOE[0].job===top.job?'로, 결론이 유지됩니다.':'입니다. 인원 차이 1위와 다르므로 두 값을 함께 제시합니다.')+'</p>'+
- '<div class="wide"><table><thead><tr><th>직무</th><th class="num">실제</th><th class="num">직급 기준</th><th class="num">차이</th><th class="num">실제/기준</th></tr></thead><tbody>'+byOE.map(s=>'<tr'+(s.job===top.job?' class="hl"':'')+'><td>'+esc(s.job)+'</td><td class="num">'+s.k+'명</td><td class="num">'+s.b.toFixed(1)+'명</td><td class="num">'+fmt(s.gap)+'명</td><td class="num">'+s.oe.toFixed(2)+'배</td></tr>').join('')+'</tbody></table></div></div>'+
- '<div class="qa"><h3>Q. 근속연수까지 보정해도 같은 결론인가요?</h3><p>직급과 근속 구간(0~1, 2~4, 5~9, 10년 이상)을 함께 맞춘 기준으로 다시 계산하면 1위는 '+esc(by2[0].job)+'('+fmt(by2[0].gap2)+'명)입니다. '+esc(top.job)+'의 기준은 '+top.b2.toFixed(2)+'명, 차이는 '+fmt(top.gap2,2)+'명입니다. 세부 구간 인원이 적어질 수 있어 보조 검산으로만 씁니다.</p></div>'+
- '<div class="qa"><h3>Q. 야근이 많은 직무라서 생긴 차이 아닌가요?</h3><p>'+esc(top.job)+'의 야근 비율은 '+pct(share(tv))+'로 전사 '+pct(share(rows))+'와 비슷합니다. 직급에 야근 여부와 근속 구간까지 맞춘 기준으로 다시 계산해도 '+(checks.every(c=>c.rank===1)?'1위가 유지됩니다.':'순위가 달라지므로 세 결과를 함께 제시합니다.')+'</p>'+
- '<div class="wide"><table><thead><tr><th>함께 맞춘 기준</th><th class="num">'+esc(top.job)+' 기준 인원</th><th class="num">실제 − 기준</th><th class="num">직무 순위</th><th class="num">20명 미만 칸</th></tr></thead><tbody>'+
- checks.map((c,i)=>'<tr'+(i===0?' class="hl"':'')+'><td>'+c.label+(i===0?' (대시보드 기준)':'')+'</td><td class="num">'+c.b.toFixed(1)+'명</td><td class="num">'+fmt(c.gap)+'명</td><td class="num">'+c.rank+'위</td><td class="num">'+c.small+' / '+c.cells+'</td></tr>').join('')+
- '</tbody></table></div><p class="aside"><b>읽는 법</b>　칸을 잘게 나눌수록 20명 미만 칸이 늘어 비율이 흔들립니다. 그래서 대시보드는 직급 기준을 쓰고, 표의 아래쪽 두 줄은 보조 검산으로만 봅니다.</p></div>'+
- '<div class="qa"><h3>Q. 야근이 이직의 원인인가요?</h3><p>단정할 수 없습니다. 전사적으로 야근 집단 이직 비율은 '+pct(ot[0].rate)+', 비야근 집단은 '+pct(ot[1].rate)+'로 차이가 크지만, 업무량·직무 특성 같은 다른 요인이 함께 움직였을 수 있습니다. 그래서 대시보드는 결론이 아니라 <b>면담에서 확인할 가설</b>을 제시합니다.</p></div>'+
+ '<div class="qa"><h3>Q. 인원 차이는 인원이 많은 직무가 유리한 지표 아닌가요?</h3><p>맞습니다. 그래서 규모와 무관한 <b>예상 대비 비율</b>도 함께 봅니다. 이 비율로 보면 1위는 '+esc(jobT(byOE[0].job))+'('+vsExp(byOE[0])+')'+(byOE[0].job===top.job?'입니다. 결론이 유지됩니다.':'입니다. 인원 차이 1위와 다르므로 두 값을 함께 제시합니다.')+'</p>'+
+ '<div class="wide"><table><thead><tr><th>직무</th><th class="num">실제</th><th class="num">예상</th><th class="num">차이</th><th class="num">예상 대비</th></tr></thead><tbody>'+byOE.map(s=>'<tr'+(s.job===top.job?' class="hl"':'')+'><td>'+esc(jobT(s.job))+'</td><td class="num">'+s.k+'명</td><td class="num">'+s.b.toFixed(1)+'명</td><td class="num">'+fmt(s.gap)+'명</td><td class="num">'+vsExp(s)+'</td></tr>').join('')+'</tbody></table></div></div>'+
+ '<div class="qa"><h3>Q. 근속연수까지 보정해도 같은 결론인가요?</h3><p>직급과 근속 구간(0~1, 2~4, 5~9, 10년 이상)을 함께 맞춘 기준으로 다시 계산하면 1위는 '+esc(jobT(by2[0].job))+'('+fmt(by2[0].gap2)+'명)입니다. '+esc(jobT(top.job))+'의 예상은 '+top.b2.toFixed(2)+'명, 차이는 '+fmt(top.gap2,2)+'명입니다. 세부 구간 인원이 적어질 수 있어 보조 검산으로만 씁니다.</p></div>'+
+ '<div class="qa"><h3>Q. 야근이 많은 직무라서 생긴 차이 아닌가요?</h3><p>'+esc(jobT(top.job))+'의 야근 비율은 '+pct(share(tv))+'로 전사 '+pct(share(rows))+'와 비슷합니다. 직급에 야근 여부와 근속 구간까지 맞춘 기준으로 다시 계산해도 '+(checks.every(c=>c.rank===1)?'1위가 유지됩니다.':'순위가 달라지므로 세 결과를 함께 제시합니다.')+'</p>'+
+ '<div class="wide"><table><thead><tr><th>함께 맞춘 기준</th><th class="num">'+esc(jobT(top.job))+' 예상 이직</th><th class="num">실제 − 예상</th><th class="num">직무 순위</th><th class="num">20명 미만 칸</th></tr></thead><tbody>'+
+ checks.map((c,i)=>'<tr'+(i===0?' class="hl"':'')+'><td>'+c.label+(i===0?' (보고 기준)':'')+'</td><td class="num">'+c.b.toFixed(1)+'명</td><td class="num">'+fmt(c.gap)+'명</td><td class="num">'+c.rank+'위</td><td class="num">'+c.small+' / '+c.cells+'</td></tr>').join('')+
+ '</tbody></table></div><p class="aside"><b>읽는 법</b>　칸을 잘게 나눌수록 20명 미만 칸이 늘어 비율이 흔들립니다. 그래서 보고는 직급만 감안한 값을 쓰고, 표의 아래쪽 두 줄은 보조 검산으로만 봅니다.</p></div>'+
+ '<div class="qa"><h3>Q. 야근이 이직의 원인인가요?</h3><p>단정할 수 없습니다. 전사적으로 야근 집단 이직 비율은 '+pct(ot[0].rate)+', 비야근 집단은 '+pct(ot[1].rate)+'로 차이가 크지만, 업무량·직무 특성 같은 다른 요인이 함께 움직였을 수 있습니다. 그래서 이 보고는 야근 규제 같은 대책을 바로 제안하지 않고, <b>점검으로 확인할 가설</b>로 다룹니다.</p></div>'+
+ '<div class="qa"><h3>Q. 비용으로 환산하면 얼마인가요?</h3><p>이 데이터에는 채용·교육 같은 대체 비용 정보가 없어 금액으로 환산하지 않았습니다. 규모로 보면 '+esc(deptT(depts[0].dept))+' 조직은 전사 인원의 '+pct(depts[0].n/all.n)+'인데 이직자의 '+pct(depts[0].k/all.k)+'를 차지하고, 예상보다 '+depts[0].gap.toFixed(1)+'명 많습니다. 회사의 1인당 대체 비용 단가가 있으면 이 인원에 곱해 규모를 추정할 수 있습니다.</p></div>'+
  '<div class="qa"><h3>Q. 이직 비율을 연간 이직률로 봐도 되나요?</h3><p>아닙니다. 이 데이터는 관측 기간이 없고 자발·비자발 구분도 없습니다. 개인별 이직 가능성을 예측하는 용도로도 쓰지 않습니다.</p></div>'+
  '</article>';
 }
